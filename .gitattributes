@@ -1,0 +1,22 @@
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.bash text eol=lf
+docker/php/entrypoint.sh text eol=lf
+docker/frontend/entrypoint.sh text eol=lf
+integrations/woocommerce/install.sh text eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary

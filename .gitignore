@@ -1,0 +1,45 @@
+# Environment (root Compose file only; Symfony .env is versioned)
+/.env
+/.env.local
+/.env.*.local
+!.env.example
+
+# Dependencies
+backend/vendor/
+frontend/node_modules/
+
+# Symfony
+backend/var/
+backend/public/bundles/
+
+# Frontend build
+frontend/dist/
+frontend/.vite/
+
+# Tests and coverage
+backend/.phpunit.cache/
+backend/.phpunit.result.cache
+backend/coverage/
+frontend/coverage/
+
+# Logs and cache
+*.log
+.cache/
+
+# PHP CS Fixer / PHPStan
+backend/.php-cs-fixer.cache
+backend/.phpstan.cache
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+Thumbs.db
+.DS_Store
+
+# WordPress runtime (not versioned)
+integrations/woocommerce/wp-content/
+
+# OS
+desktop.ini
