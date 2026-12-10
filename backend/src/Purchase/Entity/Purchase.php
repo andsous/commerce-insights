@@ -76,9 +76,10 @@ class Purchase
         $this->createdAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
     }
 
-    public function addItem(Product $product, int $quantity, string $unitPrice): void
+    public function addItem(Product $product, int $quantity, string $unitPrice, ?string $productName = null): void
     {
-        $this->items->add(new PurchaseItem($this, $product, $product->getName(), $quantity, $unitPrice));
+        $snapshot = $productName ?? $product->getName();
+        $this->items->add(new PurchaseItem($this, $product, $snapshot, $quantity, $unitPrice));
     }
 
     public function getId(): ?string

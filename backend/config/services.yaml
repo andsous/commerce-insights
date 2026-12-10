@@ -23,6 +23,10 @@ services:
             - '../src/Customer/Entity/'
             - '../src/Product/Entity/'
             - '../src/Purchase/Entity/'
+            - '../src/Purchase/Http/'
+            - '../src/Purchase/Application/CreatePurchaseCommand.php'
+            - '../src/Purchase/Application/ProcessPurchaseResult.php'
+            - '../src/Purchase/Application/PurchaseItemCommand.php'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

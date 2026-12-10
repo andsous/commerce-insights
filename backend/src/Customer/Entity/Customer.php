@@ -91,6 +91,31 @@ class Customer
         return $digits;
     }
 
+    public static function isValidCpf(string $cpf): bool
+    {
+        $digits = preg_replace('/\D+/', '', $cpf) ?? '';
+
+        if (11 !== \strlen($digits) || 1 === preg_match('/^(\d)\1{10}$/', $digits)) {
+            return false;
+        }
+
+        for ($length = 9; $length < 11; ++$length) {
+            $sum = 0;
+
+            for ($index = 0; $index < $length; ++$index) {
+                $sum += (int) $digits[$index] * (($length + 1) - $index);
+            }
+
+            $expected = ((10 * $sum) % 11) % 10;
+
+            if ((int) $digits[$length] !== $expected) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     #[ORM\PrePersist]
     public function onPrePersist(): void
     {
