@@ -7,5 +7,7 @@ parameters:
     paths:
         - src
         - tests
+    excludePaths:
+        - tests/Support/concurrent-purchase-worker.php
     symfony:
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
