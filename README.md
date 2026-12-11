@@ -43,15 +43,31 @@ O frontend encaminha `/api` para a API. A página inicial consulta `GET /api/hea
 
 PostgreSQL e MariaDB não são publicados no host.
 
-## Testes e verificações
+## Integração contínua
+
+O workflow `.github/workflows/ci.yml` dispara apenas `workflow_dispatch`. Quando o GitHub Actions estiver disponível na conta, acrescente `push` (branch `main`) e `pull_request` em `on:`.
+
+Jobs: Backend (PostgreSQL 17 isolado, `APP_ENV=test`, banco `*_test`), Frontend e Infra. Sem secrets obrigatórios.
+
+Comandos equivalentes locais (não usam o banco de desenvolvimento):
 
 ```powershell
+docker compose -f compose.yaml config --quiet
+docker compose exec backend php bin/console doctrine:database:create --if-not-exists --env=test
+docker compose exec backend php bin/console doctrine:migrations:migrate --no-interaction --env=test
+docker compose exec backend php bin/console doctrine:schema:validate --env=test
 docker compose exec backend vendor/bin/phpunit
-docker compose exec backend vendor/bin/phpstan analyse
-docker compose exec backend vendor/bin/php-cs-fixer fix --dry-run --diff
+docker compose exec backend php bin/console cache:warmup --env=dev
+docker compose exec backend vendor/bin/phpstan analyse --level=8
+docker compose exec backend vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php
+docker compose exec frontend npm ci
 docker compose exec frontend npm run lint
+docker compose exec frontend npm test
 docker compose exec frontend npm run build
+npx --yes @redocly/cli@1.34.0 lint docs/openapi.yaml
 ```
+
+A execução remota no GitHub Actions não é afirmada neste README.
 
 ## WooCommerce (opcional)
 
