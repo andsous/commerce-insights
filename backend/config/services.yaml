@@ -28,6 +28,7 @@ services:
             - '../src/Purchase/Application/ProcessPurchaseResult.php'
             - '../src/Purchase/Application/PurchaseItemCommand.php'
             - '../src/Purchase/Application/PurchaseListResult.php'
+            - '../src/Demo/SeedDemoPurchasesResult.php'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
