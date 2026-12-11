@@ -26,7 +26,7 @@ final class WooCommerceWebhookAuthenticator
     }
 
     /**
-     * WooCommerce 9.8.5 activation ping posts only `webhook_id={id}` via wp_safe_remote_post,
+     * WooCommerce activation ping posts only `webhook_id={id}` via wp_safe_remote_post,
      * without signature headers. This body is not a commercial JSON payload.
      */
     public function isActivationPing(string $rawBody): bool

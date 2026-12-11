@@ -353,7 +353,7 @@ paths:
         Uma loja. Referência gerada `WC-{id}`. Idempotência pela referência via `ProcessPurchase`.
         Não há estorno nem cancelamento.
 
-        **Ping de ativação (WooCommerce 9.8.5):** corpo exatamente `webhook_id={dígitos}`,
+        **Ping de ativação (WooCommerce 11.3.2):** corpo exatamente `webhook_id={dígitos}`,
         sem assinatura. Responde 200 `{ "message": "Webhook ativo." }`.
 
         **Eventos comerciais aceitos:** headers `X-WC-Webhook-Topic` iguais a

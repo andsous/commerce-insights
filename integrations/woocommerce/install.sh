@@ -31,12 +31,15 @@ $WP option update siteurl "${WORDPRESS_URL}"
 $WP option update timezone_string "America/Sao_Paulo"
 $WP rewrite structure '/%postname%/' --hard
 
-if $WP plugin is-installed woocommerce; then
-    $WP plugin activate woocommerce
-else
-    # WooCommerce 9.8.5 supports WordPress 6.7 shipped in wordpress:6.7.2-php8.3-apache.
-    $WP plugin install woocommerce --version=9.8.5 --activate
-fi
+# Image tag changes do not replace files already in wordpress_data.
+$WP core update --version=7.2.0 --force
+$WP core update-db
+
+# Install without --activate: WooCommerce 11 CLI hooks query tables that do not exist yet.
+$WP plugin install woocommerce --version=11.3.2 --force
+$WP plugin activate woocommerce || true
+$WP eval 'if (!class_exists("WooCommerce")) { require_once WP_PLUGIN_DIR."/woocommerce/woocommerce.php"; } if (class_exists("WC_Install")) { WC_Install::install(); }'
+$WP plugin activate woocommerce
 
 $WP plugin activate commerce-insights-cpf
 $WP plugin is-active woocommerce
@@ -58,6 +61,11 @@ if (!\$order) { fwrite(STDERR, \"Order not found\n\"); exit(1); }
 if (\$cpf === '') { fwrite(STDERR, \"CPF meta missing\n\"); exit(1); }
 echo 'cpf_meta=_billing_cpf present=yes'.PHP_EOL;
 "
+
+if [ "${SKIP_API_PROBE:-}" = "1" ]; then
+    echo "Skipping Symfony probe."
+    exit 0
+fi
 
 echo "Probing Symfony via WordPress HTTP API..."
 $WP eval '

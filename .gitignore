@@ -22,11 +22,12 @@ backend/.phpunit.result.cache
 backend/coverage/
 frontend/coverage/
 
-# Logs, dumps and cache
+# Logs, dumps, local backups and cache
 *.log
 *.sql
 *.dump
 .cache/
+.local-backups/
 
 # PHP CS Fixer / PHPStan
 backend/.php-cs-fixer.cache

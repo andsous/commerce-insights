@@ -81,6 +81,6 @@ A execução remota no GitHub Actions não é afirmada neste README.
 docker compose --profile woocommerce up --build
 ```
 
-A loja fica em `http://localhost:${WORDPRESS_PORT:-8081}`. O serviço `wpcli` instala o WooCommerce, configura webhooks nativos (`order.created` e `order.updated`) para `http://nginx/api/v1/webhooks/woocommerce` e ativa o plugin de CPF.
+A loja fica em `http://127.0.0.1:${WORDPRESS_PORT:-8081}` (WordPress 7.2.0, WooCommerce 11.3.2). O serviço `wpcli` instala o WooCommerce, configura webhooks nativos (`order.created` e `order.updated`) para `http://nginx/api/v1/webhooks/woocommerce` e ativa o plugin de CPF. Trocar a imagem Docker não atualiza sozinha os arquivos já persistidos no volume; o `install.sh` executa `wp core update` e reinstala o plugin na versão pinada.
 
 Pedidos em `processing` ou `completed` geram a compra `WC-{orderId}`. Essa referência pressupõe uma única loja. Eventos `created` e `updated` do mesmo pedido resultam em uma única compra. O WordPress bloqueia, por padrão, requisições HTTP para endereços IP privados; no ambiente de demonstração, apenas o host `nginx` é liberado.
