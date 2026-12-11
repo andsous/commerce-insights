@@ -45,9 +45,17 @@ PostgreSQL e MariaDB não são publicados no host. Webhooks WooCommerce usam a r
 
 ## Segurança (demonstração local)
 
-Os GET de consultas (`/api/v1/purchases`, indicadores) **não autenticam** e destinam-se ao ambiente local. Não exponha a API na rede. `POST /api/v1/purchases` exige `X-Api-Key` (`hash_equals`). Webhooks WooCommerce validam HMAC SHA-256 no corpo bruto; o ping de cadastro (`webhook_id` numérico) não processa compra.
+Consultas GET comerciais exigem sessão (`ROLE_USER`). Crie o primeiro usuário de forma interativa (senha oculta, mínimo 12 caracteres; não há cadastro público):
 
-Não coloque chaves privadas no frontend. Não use credenciais reais neste repositório.
+```powershell
+docker compose exec backend php bin/console app:user:create
+```
+
+Fluxo: `GET /api/v1/auth/csrf` → `POST /api/v1/auth/login` com `_csrf_token` → cookie HttpOnly `CISESSID` (SameSite=Lax, host-only, Secure quando HTTPS). Logout: `POST /api/v1/auth/logout` com CSRF. Não use `localStorage` para tokens.
+
+`POST /api/v1/purchases` exige `X-Api-Key` (`hash_equals`) e **não** aceita sessão no lugar da chave. Webhooks WooCommerce validam HMAC SHA-256 no corpo bruto; o ping (`webhook_id` numérico) não processa compra. Sessão, API Key e HMAC não se substituem.
+
+Fora do ambiente demonstrativo local, publique a API apenas em **HTTPS**. Não coloque chaves privadas no frontend. Não use credenciais reais neste repositório.
 
 ## Integração contínua
 

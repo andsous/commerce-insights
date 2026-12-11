@@ -8,15 +8,19 @@ use App\Customer\Entity\Customer;
 use App\Product\Entity\Product;
 use App\Purchase\Entity\Purchase;
 use App\Purchase\Http\CpfMask;
+use App\Tests\Support\AuthenticationTestTrait;
 use App\Tests\Support\CpfFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class PurchaseQueryControllerTest extends WebTestCase
 {
+    use AuthenticationTestTrait;
+
     public function testListReturnsContractWithMaskedCpfAndNoItems(): void
     {
         $client = static::createClient();
+        $this->authenticateClient($client);
         $reference = 'HTTP-Q4-'.bin2hex(random_bytes(6));
         $cpf = CpfFactory::valid(random_int(100000000, 999999998));
         $this->persistPurchase($reference, $cpf, 'Cliente Lista', [2, 1]);
@@ -41,6 +45,7 @@ final class PurchaseQueryControllerTest extends WebTestCase
     public function testShowReturnsDetailWithProductSnapshots(): void
     {
         $client = static::createClient();
+        $this->authenticateClient($client);
         $reference = 'HTTP-Q4D-'.bin2hex(random_bytes(6));
         $cpf = CpfFactory::valid(random_int(100000000, 999999998));
         $id = $this->persistPurchase($reference, $cpf, 'Cliente Detalhe', [1, 4]);
@@ -60,6 +65,7 @@ final class PurchaseQueryControllerTest extends WebTestCase
     public function testShowUnknownPurchaseReturns404(): void
     {
         $client = static::createClient();
+        $this->authenticateClient($client);
         $client->request('GET', '/api/v1/purchases/999999999');
         self::assertResponseStatusCodeSame(404);
         $body = json_decode($client->getResponse()->getContent() ?: '', true, 512, \JSON_THROW_ON_ERROR);
@@ -69,6 +75,7 @@ final class PurchaseQueryControllerTest extends WebTestCase
     public function testInvalidQueryParametersReturn422(): void
     {
         $client = static::createClient();
+        $this->authenticateClient($client);
         $client->request('GET', '/api/v1/purchases', [
             'customerCpf' => '123.456.789-01',
             'amountMin' => '20.00',
@@ -91,6 +98,7 @@ final class PurchaseQueryControllerTest extends WebTestCase
     public function testEmptyListIsValid(): void
     {
         $client = static::createClient();
+        $this->authenticateClient($client);
         $client->request('GET', '/api/v1/purchases', ['referenceCode' => 'HTTP-Q4-NONE-'.bin2hex(random_bytes(4))]);
         self::assertResponseStatusCodeSame(200);
         $body = json_decode($client->getResponse()->getContent() ?: '', true, 512, \JSON_THROW_ON_ERROR);

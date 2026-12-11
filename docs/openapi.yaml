@@ -11,8 +11,16 @@ info:
     Datas de filtro `Y-m-d` são interpretadas no fuso **America/Sao_Paulo**. Instantes persistidos
     e devolvidos em listagens/detalhes usam ISO-8601 em **UTC**.
 
+    **Autenticação**
+    - Consultas GET comerciais exigem sessão de usuário (`ROLE_USER`) via cookie `CISESSID`.
+    - Login JSON exige CSRF (`GET /api/v1/auth/csrf`, campo `_csrf_token`, id `authenticate`).
+    - `POST /api/v1/purchases` autentica só com `X-Api-Key` (sem sessão).
+    - Webhook WooCommerce autentica só com HMAC no corpo bruto (sem sessão).
+    - Sessão, API Key e HMAC **não** se substituem.
+    - Fora do ambiente local, publique a API apenas em **HTTPS** (`cookie_secure: auto`).
+
     **Limitações honestas**
-    - Consultas GET não exigem autenticação; destinam-se ao ambiente demonstrativo local.
+    - Não há cadastro público; o primeiro usuário é criado com `app:user:create`.
     - Ambiente de demonstração; não use credenciais reais neste documento.
     - Integração WooCommerce pressupõe **uma loja**; a referência gerada é `WC-{orderId}`.
     - Pedidos fora de BRL são rejeitados.
@@ -29,6 +37,8 @@ servers:
 tags:
   - name: Health
     description: Disponibilidade do processo HTTP.
+  - name: Auth
+    description: Sessão de usuário, CSRF e identidade.
   - name: Purchases
     description: Criação e consulta de compras.
   - name: Analytics
@@ -54,15 +64,115 @@ paths:
               example:
                 status: ok
 
+  /api/v1/auth/csrf:
+    get:
+      tags: [Auth]
+      operationId: getAuthCsrf
+      summary: Emite tokens CSRF de login e logout.
+      description: Inicia a sessão anônima. Não autentica.
+      responses:
+        '200':
+          description: Tokens CSRF.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfTokensResponse'
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      operationId: postAuthLogin
+      summary: Autentica por e-mail e senha.
+      description: |
+        Corpo JSON com `email`, `password` e `_csrf_token` (id `authenticate`).
+        Regenera o identificador de sessão. Não revela se o e-mail existe.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Sessão autenticada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '401':
+          description: Credenciais inválidas (inclui usuário inativo).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              example:
+                message: Credenciais inválidas.
+        '403':
+          $ref: '#/components/responses/InvalidCsrf'
+        '429':
+          $ref: '#/components/responses/TooManyLoginAttempts'
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      operationId: getAuthMe
+      summary: Identidade da sessão atual.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Usuário autenticado. Sem hash de senha.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: postAuthLogout
+      summary: Encerra a sessão.
+      description: Exige CSRF id `logout`. Invalida a sessão no servidor e remove o cookie.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [_csrf_token]
+              additionalProperties: false
+              properties:
+                _csrf_token:
+                  type: string
+      responses:
+        '204':
+          description: Sessão encerrada.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/InvalidCsrf'
+
   /api/v1/purchases:
     get:
       tags: [Purchases]
       operationId: listPurchases
       summary: Lista compras com filtros, paginação e ordenação.
       description: |
-        Sem autenticação. Não inclui itens nem observações.
+        Exige sessão `ROLE_USER`. API Key não autoriza este GET.
+        Não inclui itens nem observações.
         CPF do cliente vem mascarado (`NNN.***.***-DD`).
         Ordenação padrão: `purchasedAt` descendente.
+      security:
+        - cookieAuth: []
       parameters:
         - $ref: '#/components/parameters/ReferenceCode'
         - $ref: '#/components/parameters/CustomerName'
@@ -101,6 +211,10 @@ paths:
                   limit: 20
                   total: 203
                   totalPages: 11
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
 
@@ -109,7 +223,8 @@ paths:
       operationId: createPurchase
       summary: Cria uma compra via API.
       description: |
-        Exige o header `X-Api-Key`. Idempotente pela `reference` (máx. 64 caracteres):
+        Exige o header `X-Api-Key`. Sessão de usuário **não** substitui a chave.
+        Idempotente pela `reference` (máx. 64 caracteres):
         a primeira persistência responde 201; reenvios da mesma referência respondem 200
         com o registro original inalterado.
 
@@ -175,8 +290,10 @@ paths:
       operationId: getPurchase
       summary: Obtém o detalhe de uma compra.
       description: |
-        Sem autenticação. `id` deve ser numérico (`\d+`). Inclui itens (nome, quantidade,
+        Exige sessão `ROLE_USER`. `id` deve ser numérico (`\d+`). Inclui itens (nome, quantidade,
         preço unitário como string decimal) e `notes`. CPF mascarado.
+      security:
+        - cookieAuth: []
       parameters:
         - name: id
           in: path
@@ -240,6 +357,10 @@ paths:
                 $ref: '#/components/schemas/MessageResponse'
               example:
                 message: Compra não encontrada.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /api/v1/analytics/overview:
     get:
@@ -247,7 +368,7 @@ paths:
       operationId: getAnalyticsOverview
       summary: Onze indicadores agregados do período.
       description: |
-        Sem autenticação. Filtro opcional por `dateFrom` e `dateTo` (America/Sao_Paulo
+        Exige sessão `ROLE_USER`. Filtro opcional por `dateFrom` e `dateTo` (America/Sao_Paulo
         quando `Y-m-d`). Sem datas, considera todas as compras persistidas.
 
         Indicadores (valores monetários como string decimal):
@@ -265,6 +386,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/AnalyticsDateFrom'
         - $ref: '#/components/parameters/AnalyticsDateTo'
+      security:
+        - cookieAuth: []
       responses:
         '200':
           description: Agregados do período.
@@ -272,6 +395,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AnalyticsOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
 
@@ -281,13 +408,15 @@ paths:
       operationId: getAnalyticsCustomers
       summary: Desempenho por cliente.
       description: |
-        Sem autenticação. Ordenação fixa por `totalPurchaseAmount` descendente.
+        Exige sessão `ROLE_USER`. Ordenação fixa por `totalPurchaseAmount` descendente.
         Paginação padrão página 1, limite 20, máximo 100.
       parameters:
         - $ref: '#/components/parameters/AnalyticsDateFrom'
         - $ref: '#/components/parameters/AnalyticsDateTo'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Limit'
+      security:
+        - cookieAuth: []
       responses:
         '200':
           description: Ranking paginado de clientes.
@@ -295,6 +424,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AnalyticsCustomerListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
 
@@ -304,13 +437,15 @@ paths:
       operationId: getAnalyticsProducts
       summary: Desempenho por produto.
       description: |
-        Sem autenticação. `totalPurchaseAmount` é a soma bruta quantidade × preço unitário.
+        Exige sessão `ROLE_USER`. `totalPurchaseAmount` é a soma bruta quantidade × preço unitário.
         Ordenação fixa por esse total, descendente. Paginação igual à de clientes.
       parameters:
         - $ref: '#/components/parameters/AnalyticsDateFrom'
         - $ref: '#/components/parameters/AnalyticsDateTo'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Limit'
+      security:
+        - cookieAuth: []
       responses:
         '200':
           description: Ranking paginado de produtos.
@@ -318,6 +453,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AnalyticsProductListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
 
@@ -327,13 +466,15 @@ paths:
       operationId: getAnalyticsTimeline
       summary: Série diária de compras.
       description: |
-        Sem autenticação. Sem `dateFrom`/`dateTo`, aplica os últimos 30 dias civis
+        Exige sessão `ROLE_USER`. Sem `dateFrom`/`dateTo`, aplica os últimos 30 dias civis
         em America/Sao_Paulo (hoje e os 29 dias anteriores).
         O dia é `(purchased_at AT TIME ZONE 'America/Sao_Paulo')::date`.
         Não há paginação. A série contém apenas dias com compras.
       parameters:
         - $ref: '#/components/parameters/AnalyticsDateFrom'
         - $ref: '#/components/parameters/AnalyticsDateTo'
+      security:
+        - cookieAuth: []
       responses:
         '200':
           description: Pontos diários ordenados por data crescente.
@@ -341,6 +482,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AnalyticsTimelineResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
 
@@ -351,7 +496,7 @@ paths:
       summary: Recebe webhooks nativos do WooCommerce.
       description: |
         Uma loja. Referência gerada `WC-{id}`. Idempotência pela referência via `ProcessPurchase`.
-        Não há estorno nem cancelamento.
+        Sessão de usuário **não** substitui a assinatura HMAC. Não há estorno nem cancelamento.
 
         **Ping de ativação (WooCommerce 11.3.2):** corpo exatamente `webhook_id={dígitos}`,
         sem assinatura. Responde 200 `{ "message": "Webhook ativo." }`.
@@ -464,7 +609,14 @@ components:
       type: apiKey
       in: header
       name: X-Api-Key
-      description: Chave configurada em `API_KEY`. Comparação com `hash_equals`.
+      description: Chave configurada em `API_KEY`. Comparação com `hash_equals`. Não autoriza GET comerciais.
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: CISESSID
+      description: |
+        Sessão HttpOnly, SameSite=Lax, host-only, Secure quando HTTPS.
+        Não armazenar tokens no localStorage. Não autoriza POST de integração.
 
   parameters:
     ReferenceCode:
@@ -566,6 +718,30 @@ components:
             $ref: '#/components/schemas/MessageResponse'
           example:
             message: Não autorizado.
+    Forbidden:
+      description: Autenticado sem permissão.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+          example:
+            message: Acesso negado.
+    InvalidCsrf:
+      description: Token CSRF ausente ou inválido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+          example:
+            message: Token CSRF inválido.
+    TooManyLoginAttempts:
+      description: Limite de tentativas de login (IP e e-mail).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+          example:
+            message: Muitas tentativas. Tente novamente mais tarde.
     ValidationError:
       description: Parâmetros ou corpo inválidos.
       content:
@@ -596,6 +772,47 @@ components:
         status:
           type: string
           const: ok
+
+    CsrfTokensResponse:
+      type: object
+      additionalProperties: false
+      required: [login, logout]
+      properties:
+        login:
+          type: string
+        logout:
+          type: string
+
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password, _csrf_token]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 12
+        _csrf_token:
+          type: string
+
+    AuthUser:
+      type: object
+      additionalProperties: false
+      required: [id, name, email, roles]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          items:
+            type: string
 
     MessageResponse:
       type: object

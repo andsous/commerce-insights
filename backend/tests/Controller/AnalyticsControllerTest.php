@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Tests\Support\AuthenticationTestTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class AnalyticsControllerTest extends WebTestCase
 {
+    use AuthenticationTestTrait;
+
     public function testOverviewEmptyPeriodReturnsZeros(): void
     {
         $client = static::createClient();
+        $this->authenticateClient($client);
         $client->request('GET', '/api/v1/analytics/overview', [
             'dateFrom' => '1990-01-01',
             'dateTo' => '1990-01-01',
@@ -32,6 +36,7 @@ final class AnalyticsControllerTest extends WebTestCase
     public function testCustomersContractOmitsSensitiveFields(): void
     {
         $client = static::createClient();
+        $this->authenticateClient($client);
         $client->request('GET', '/api/v1/analytics/customers', [
             'dateFrom' => '1990-01-01',
             'dateTo' => '1990-01-01',
@@ -47,6 +52,7 @@ final class AnalyticsControllerTest extends WebTestCase
     public function testInvalidAnalyticsDatesReturn422(): void
     {
         $client = static::createClient();
+        $this->authenticateClient($client);
         $client->request('GET', '/api/v1/analytics/overview', [
             'dateFrom' => '2026-06-10',
             'dateTo' => '2026-06-01',
@@ -61,6 +67,7 @@ final class AnalyticsControllerTest extends WebTestCase
     public function testTimelineWithoutPeriodReturnsDataArray(): void
     {
         $client = static::createClient();
+        $this->authenticateClient($client);
         $client->request('GET', '/api/v1/analytics/timeline');
 
         self::assertResponseStatusCodeSame(200);
@@ -72,6 +79,7 @@ final class AnalyticsControllerTest extends WebTestCase
     public function testInvalidLimitReturns422(): void
     {
         $client = static::createClient();
+        $this->authenticateClient($client);
         $client->request('GET', '/api/v1/analytics/products', ['limit' => '0']);
 
         self::assertResponseStatusCodeSame(422);
