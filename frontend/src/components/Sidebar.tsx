@@ -15,10 +15,10 @@ export function Sidebar({ id = 'app-sidebar', onNavigate }: SidebarProps) {
   return (
     <aside
       id={id}
-      className="flex h-full w-60 shrink-0 flex-col border-r border-app-border bg-app-surface"
+      className="flex h-full w-[232px] shrink-0 flex-col bg-app-sidebar text-app-sidebar-text"
     >
-      <div className="border-b border-app-border px-4 py-4">
-        <p className="text-sm font-semibold tracking-tight text-app-text">Commerce Insights</p>
+      <div className="flex h-16 items-center border-b border-white/10 px-5">
+        <p className="text-[15px] font-semibold tracking-tight text-white">Commerce Insights</p>
       </div>
       <nav aria-label="Principal" className="flex flex-col gap-1 p-3">
         {links.map((link) => {
@@ -30,10 +30,10 @@ export function Sidebar({ id = 'app-sidebar', onNavigate }: SidebarProps) {
               end={link.end}
               onClick={onNavigate}
               className={({ isActive }) =>
-                `flex items-center gap-2 rounded-md px-3 py-2 text-sm ${
+                `flex items-center gap-2 rounded-md px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                   isActive
-                    ? 'bg-app-bg font-medium text-app-text'
-                    : 'text-app-muted hover:bg-app-bg hover:text-app-text'
+                    ? 'bg-white/10 font-medium text-white'
+                    : 'text-app-sidebar-text hover:bg-white/5 hover:text-white'
                 }`
               }
             >

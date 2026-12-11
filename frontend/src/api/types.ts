@@ -66,3 +66,36 @@ export type AnalyticsOverview = {
   totalQuantity: number
   customerCount: number
 }
+
+export type AnalyticsCustomerRow = {
+  customerId: string
+  customerName: string
+  purchaseCount: number
+  totalPurchaseAmount: string
+  averagePurchaseAmount: string
+}
+
+export type AnalyticsProductRow = {
+  productId: string
+  productName: string
+  purchaseCount: number
+  totalQuantity: number
+  totalPurchaseAmount: string
+  averagePurchaseAmount: string
+}
+
+export type AnalyticsTimelinePoint = {
+  date: string
+  purchaseCount: number
+  totalPurchaseAmount: string
+  totalDiscount: string
+}
+
+export type AnalyticsListResponse<T> = {
+  data: T[]
+  pagination: Pagination
+}
+
+export type AnalyticsTimelineResponse = {
+  data: AnalyticsTimelinePoint[]
+}

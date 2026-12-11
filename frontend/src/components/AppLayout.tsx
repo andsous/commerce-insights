@@ -1,34 +1,65 @@
 import { Menu, X } from 'lucide-react'
 import { useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation, useParams } from 'react-router-dom'
 import { Button } from './Button'
+import { PageHeader, type Crumb } from './PageHeader'
 import { Sidebar } from './Sidebar'
+
+function pageMeta(pathname: string, id: string | undefined): { title: string; crumbs: Crumb[] } {
+  if (pathname.startsWith('/compras/') && id) {
+    return {
+      title: 'Detalhe da compra',
+      crumbs: [
+        { label: 'Compras', to: '/compras' },
+        { label: 'Detalhe' },
+      ],
+    }
+  }
+
+  if (pathname.startsWith('/compras')) {
+    return {
+      title: 'Compras',
+      crumbs: [{ label: 'Compras' }],
+    }
+  }
+
+  return {
+    title: 'Visão geral',
+    crumbs: [{ label: 'Visão geral' }],
+  }
+}
 
 export function AppLayout() {
   const [open, setOpen] = useState(false)
+  const location = useLocation()
+  const params = useParams()
+  const meta = pageMeta(location.pathname, params.id)
 
   return (
-    <div className="min-h-full bg-app-bg text-app-text">
-      <div className="flex min-h-full">
-        <div className="hidden md:block">
-          <Sidebar />
-        </div>
-        {open ? (
-          <div className="fixed inset-0 z-40 md:hidden">
-            <button
-              type="button"
-              className="absolute inset-0 bg-app-text/20"
-              aria-label="Fechar menu"
-              onClick={() => setOpen(false)}
-            />
-            <div className="relative z-50 h-full w-60 bg-app-surface">
-              <Sidebar onNavigate={() => setOpen(false)} />
-            </div>
+    <div className="flex h-full bg-app-bg text-app-text">
+      <div className="hidden h-full md:block">
+        <Sidebar />
+      </div>
+      {open ? (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/40"
+            aria-label="Fechar menu"
+            onClick={() => setOpen(false)}
+          />
+          <div className="relative z-50 h-full w-[232px]">
+            <Sidebar onNavigate={() => setOpen(false)} />
           </div>
-        ) : null}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-center border-b border-app-border bg-app-surface px-4 py-2 md:hidden">
+        </div>
+      ) : null}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <PageHeader
+          title={meta.title}
+          crumbs={meta.crumbs}
+          leading={
             <Button
+              className="md:hidden"
               aria-expanded={open}
               aria-controls="app-sidebar"
               onClick={() => setOpen((current) => !current)}
@@ -36,7 +67,9 @@ export function AppLayout() {
               {open ? <X className="size-4" aria-hidden="true" /> : <Menu className="size-4" aria-hidden="true" />}
               <span className="ml-2">Menu</span>
             </Button>
-          </div>
+          }
+        />
+        <div className="min-h-0 flex-1 overflow-auto">
           <Outlet />
         </div>
       </div>

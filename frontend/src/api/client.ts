@@ -1,4 +1,13 @@
-import type { HealthResponse, PurchaseDetail, PurchaseListResponse } from './types'
+import type {
+  AnalyticsCustomerRow,
+  AnalyticsListResponse,
+  AnalyticsOverview,
+  AnalyticsProductRow,
+  AnalyticsTimelineResponse,
+  HealthResponse,
+  PurchaseDetail,
+  PurchaseListResponse,
+} from './types'
 
 export class ApiError extends Error {
   readonly status: number
@@ -58,4 +67,20 @@ export function fetchPurchases(signal?: AbortSignal, search = '') {
 
 export function fetchPurchase(id: string, signal?: AbortSignal) {
   return apiGet<PurchaseDetail>(`/api/v1/purchases/${id}`, signal)
+}
+
+export function fetchAnalyticsOverview(search: string, signal?: AbortSignal) {
+  return apiGet<AnalyticsOverview>(`/api/v1/analytics/overview?${search}`, signal)
+}
+
+export function fetchAnalyticsCustomers(search: string, signal?: AbortSignal) {
+  return apiGet<AnalyticsListResponse<AnalyticsCustomerRow>>(`/api/v1/analytics/customers?${search}`, signal)
+}
+
+export function fetchAnalyticsProducts(search: string, signal?: AbortSignal) {
+  return apiGet<AnalyticsListResponse<AnalyticsProductRow>>(`/api/v1/analytics/products?${search}`, signal)
+}
+
+export function fetchAnalyticsTimeline(search: string, signal?: AbortSignal) {
+  return apiGet<AnalyticsTimelineResponse>(`/api/v1/analytics/timeline?${search}`, signal)
 }
