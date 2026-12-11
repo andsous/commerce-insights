@@ -22,13 +22,26 @@ backend/.phpunit.result.cache
 backend/coverage/
 frontend/coverage/
 
-# Logs and cache
+# Logs, dumps and cache
 *.log
+*.sql
+*.dump
 .cache/
 
 # PHP CS Fixer / PHPStan
 backend/.php-cs-fixer.cache
 backend/.phpstan.cache
+
+# Agent guidance (also listed in .git/info/exclude)
+AGENTS.md
+.ai/
+.cursor/
+.cursorrules
+CLAUDE.md
+GEMINI.md
+.claude/
+.codex/
+.grok/
 
 # IDE
 .idea/

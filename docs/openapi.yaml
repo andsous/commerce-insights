@@ -12,7 +12,7 @@ info:
     e devolvidos em listagens/detalhes usam ISO-8601 em **UTC**.
 
     **Limitações honestas**
-    - Consultas GET não exigem autenticação.
+    - Consultas GET não exigem autenticação; destinam-se ao ambiente demonstrativo local.
     - Ambiente de demonstração; não use credenciais reais neste documento.
     - Integração WooCommerce pressupõe **uma loja**; a referência gerada é `WC-{orderId}`.
     - Pedidos fora de BRL são rejeitados.

@@ -23,7 +23,7 @@ PHP, Composer e Node são executados nos containers.
 Copy-Item .env.example .env
 ```
 
-Defina senhas e `APP_SECRET` no `.env` local (não versionado). Ajuste `FRONTEND_PORT`, `API_PORT` e `WORDPRESS_PORT` se as portas padrão (5173, 8080 e 8081) já estiverem em uso.
+Defina senhas e `APP_SECRET` no `.env` local (não versionado). As portas publicadas no host ficam em `127.0.0.1` por padrão (`PUBLISH_BIND`). Ajuste `FRONTEND_PORT`, `API_PORT` e `WORDPRESS_PORT` se 5173, 8080 e 8081 já estiverem em uso.
 
 ## Inicialização
 
@@ -35,13 +35,19 @@ Serviços principais: `frontend`, `nginx`, `backend` e `postgres`.
 
 ## Endereços
 
-- Frontend: `http://localhost:${FRONTEND_PORT:-5173}`
-- API: `http://localhost:${API_PORT:-8080}`
-- Health: `http://localhost:${API_PORT:-8080}/api/health`
+- Frontend: `http://127.0.0.1:${FRONTEND_PORT:-5173}`
+- API: `http://127.0.0.1:${API_PORT:-8080}`
+- Health: `http://127.0.0.1:${API_PORT:-8080}/api/health`
 
 O frontend encaminha `/api` para a API. A página inicial consulta `GET /api/health`.
 
-PostgreSQL e MariaDB não são publicados no host.
+PostgreSQL e MariaDB não são publicados no host. Webhooks WooCommerce usam a rede interna (`http://nginx/...`), não as portas do host.
+
+## Segurança (demonstração local)
+
+Os GET de consultas (`/api/v1/purchases`, indicadores) **não autenticam** e destinam-se ao ambiente local. Não exponha a API na rede. `POST /api/v1/purchases` exige `X-Api-Key` (`hash_equals`). Webhooks WooCommerce validam HMAC SHA-256 no corpo bruto; o ping de cadastro (`webhook_id` numérico) não processa compra.
+
+Não coloque chaves privadas no frontend. Não use credenciais reais neste repositório.
 
 ## Integração contínua
 

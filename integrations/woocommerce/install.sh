@@ -56,10 +56,7 @@ $WP eval "
 if (!\$order) { fwrite(STDERR, \"Order not found\n\"); exit(1); }
 \$cpf = (string) \$order->get_meta('_billing_cpf');
 if (\$cpf === '') { fwrite(STDERR, \"CPF meta missing\n\"); exit(1); }
-echo 'cpf_meta=_billing_cpf value='.\$cpf.PHP_EOL;
-foreach (\$order->get_meta_data() as \$meta) {
-    echo \$meta->key.'='.\$meta->value.PHP_EOL;
-}
+echo 'cpf_meta=_billing_cpf present=yes'.PHP_EOL;
 "
 
 echo "Probing Symfony via WordPress HTTP API..."
