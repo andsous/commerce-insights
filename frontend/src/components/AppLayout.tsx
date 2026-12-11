@@ -5,13 +5,13 @@ import { Button } from './Button'
 import { PageHeader, type Crumb } from './PageHeader'
 import { Sidebar } from './Sidebar'
 
-function pageMeta(pathname: string, id: string | undefined): { title: string; crumbs: Crumb[] } {
+function pageMeta(pathname: string, search: string, id: string | undefined): { title: string; crumbs: Crumb[] } {
   if (pathname.startsWith('/compras/') && id) {
     return {
       title: 'Detalhe da compra',
       crumbs: [
-        { label: 'Compras', to: '/compras' },
-        { label: 'Detalhe' },
+        { label: 'Compras', to: `/compras${search}` },
+        { label: 'Detalhe da compra' },
       ],
     }
   }
@@ -33,7 +33,7 @@ export function AppLayout() {
   const [open, setOpen] = useState(false)
   const location = useLocation()
   const params = useParams()
-  const meta = pageMeta(location.pathname, params.id)
+  const meta = pageMeta(location.pathname, location.search, params.id)
 
   return (
     <div className="flex h-full bg-app-bg text-app-text">

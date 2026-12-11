@@ -3,7 +3,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import type { AnalyticsTimelinePoint } from '../api/types'
 import { Select } from '../components/Select'
 import { Skeleton } from '../components/Skeleton'
-import { formatInteger, formatIsoDate, formatMoney, moneyToNumber } from '../lib/format'
+import { formatDayMonth, formatInteger, formatIsoDate, formatMoney, moneyToNumber } from '../lib/format'
 import { enumerateDays } from '../lib/period'
 
 type SeriesKey = 'amount' | 'count' | 'discount'
@@ -27,11 +27,11 @@ export function SalesChart({ from, to, points, loading }: SalesChartProps) {
   const rows = useMemo(() => fillDays(from, to, points ?? []), [from, to, points])
 
   if (loading) {
-    return <Skeleton className="h-72" />
+    return <Skeleton className="h-[280px] rounded-lg" />
   }
 
   return (
-    <section className="border border-app-border bg-app-surface p-4">
+    <section className="rounded-lg border border-app-border bg-app-surface p-4">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-sm font-semibold text-app-text">Evolução no período</h2>
         <label className="flex items-center gap-2 text-sm text-app-muted">
@@ -52,13 +52,13 @@ export function SalesChart({ from, to, points, loading }: SalesChartProps) {
           </Select>
         </label>
       </div>
-      <div className="h-72 w-full">
+      <div className="h-[280px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={rows} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
             <CartesianGrid stroke="#E2E8F0" vertical={false} />
             <XAxis
               dataKey="date"
-              tickFormatter={formatIsoDate}
+              tickFormatter={formatDayMonth}
               tick={{ fill: '#64748B', fontSize: 12 }}
               axisLine={{ stroke: '#E2E8F0' }}
               tickLine={false}
@@ -75,7 +75,7 @@ export function SalesChart({ from, to, points, loading }: SalesChartProps) {
               labelFormatter={(label) => formatIsoDate(String(label))}
               formatter={(value) => formatTooltip(series, Number(value ?? 0))}
             />
-            <Line type="monotone" dataKey={series} stroke="#2563EB" strokeWidth={2} dot={false} />
+            <Line type="linear" dataKey={series} stroke="#2563EB" strokeWidth={2} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

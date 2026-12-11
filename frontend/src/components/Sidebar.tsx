@@ -17,8 +17,14 @@ export function Sidebar({ id = 'app-sidebar', onNavigate }: SidebarProps) {
       id={id}
       className="flex h-full w-[232px] shrink-0 flex-col bg-app-sidebar text-app-sidebar-text"
     >
-      <div className="flex h-16 items-center border-b border-white/10 px-5">
-        <p className="text-[15px] font-semibold tracking-tight text-white">Commerce Insights</p>
+      <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-white/10 text-xs font-semibold tracking-wide text-white">
+          CI
+        </span>
+        <div>
+          <p className="text-[15px] leading-5 font-semibold tracking-tight text-white">Commerce Insights</p>
+          <p className="text-[11px] tracking-wide text-app-sidebar-text">Compras e indicadores</p>
+        </div>
       </div>
       <nav aria-label="Principal" className="flex flex-col gap-1 p-3">
         {links.map((link) => {

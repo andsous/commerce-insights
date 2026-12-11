@@ -35,7 +35,7 @@ export function PeriodFilter({
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
       <div>
-        <p className="text-sm text-app-muted">Período em America/Sao_Paulo</p>
+        <p className="text-sm text-app-muted">Período de análise</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {presets.map((preset) => {
             const active = range.preset === preset.id
@@ -43,7 +43,7 @@ export function PeriodFilter({
               <Button
                 key={preset.id}
                 aria-pressed={active}
-                className={active ? 'border-app-accent bg-app-bg' : ''}
+                variant={active ? 'primary' : 'default'}
                 onClick={() => onPreset(preset.id)}
               >
                 {preset.label}
@@ -58,7 +58,7 @@ export function PeriodFilter({
           De
           <Input
             type="date"
-            className="mt-1 w-[10.5rem]"
+            className={`mt-1 w-[10.5rem] ${range.preset === 'custom' ? 'border-app-accent' : ''}`}
             value={customFrom}
             onChange={(event) => onCustomFrom(event.target.value)}
           />
@@ -67,7 +67,7 @@ export function PeriodFilter({
           Até
           <Input
             type="date"
-            className="mt-1 w-[10.5rem]"
+            className={`mt-1 w-[10.5rem] ${range.preset === 'custom' ? 'border-app-accent' : ''}`}
             value={customTo}
             onChange={(event) => onCustomTo(event.target.value)}
           />
