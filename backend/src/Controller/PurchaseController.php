@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Purchase\Application\FindPurchases;
 use App\Purchase\Application\ProcessPurchase;
 use App\Purchase\Http\CreatePurchaseRequest;
+use App\Purchase\Http\ListPurchasesQuery;
+use App\Purchase\Http\PurchaseReadResponse;
 use App\Purchase\Http\PurchaseResponse;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -19,9 +22,38 @@ final class PurchaseController
     public function __construct(
         private readonly ValidatorInterface $validator,
         private readonly ProcessPurchase $processPurchase,
+        private readonly FindPurchases $findPurchases,
         #[Autowire('%env(API_KEY)%')]
         private readonly string $apiKey,
     ) {
+    }
+
+    #[Route('/api/v1/purchases', name: 'api_purchases_list', methods: ['GET'])]
+    public function list(Request $request): JsonResponse
+    {
+        $input = ListPurchasesQuery::fromRequest($request);
+        $violations = $this->validator->validate($input);
+
+        if ($violations->count() > 0) {
+            return new JsonResponse([
+                'message' => 'Os dados informados são inválidos.',
+                'violations' => $this->serializeViolations($violations),
+            ], 422);
+        }
+
+        return new JsonResponse(PurchaseReadResponse::collection($this->findPurchases->list($input)));
+    }
+
+    #[Route('/api/v1/purchases/{id}', name: 'api_purchases_show', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function show(string $id): JsonResponse
+    {
+        $purchase = $this->findPurchases->find($id);
+
+        if (null === $purchase) {
+            return new JsonResponse(['message' => 'Compra não encontrada.'], 404);
+        }
+
+        return new JsonResponse(PurchaseReadResponse::detail($purchase));
     }
 
     #[Route('/api/v1/purchases', name: 'api_purchases_create', methods: ['POST'])]
