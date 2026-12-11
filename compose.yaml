@@ -10,6 +10,7 @@ services:
       APP_DEBUG: "1"
       APP_SECRET: ${APP_SECRET:-change_this_to_a_random_string}
       API_KEY: ${API_KEY:-change_this_to_a_random_string}
+      WOOCOMMERCE_WEBHOOK_SECRET: ${WOOCOMMERCE_WEBHOOK_SECRET:-change_this_to_a_random_string}
       DATABASE_URL: ${DATABASE_URL}
     volumes:
       - ./backend:/var/www/html
@@ -90,8 +91,11 @@ services:
       WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
       WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
       WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
+      WOOCOMMERCE_WEBHOOK_SECRET: ${WOOCOMMERCE_WEBHOOK_SECRET:-change_this_to_a_random_string}
     volumes:
       - wordpress_data:/var/www/html
+      - ./integrations/woocommerce/plugins/commerce-insights-cpf:/var/www/html/wp-content/plugins/commerce-insights-cpf:ro
+      - ./integrations/woocommerce/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
     depends_on:
       mariadb:
         condition: service_healthy
@@ -108,6 +112,10 @@ services:
   mariadb:
     image: mariadb:11.4.7
     profiles: ["woocommerce"]
+    networks:
+      default:
+        aliases:
+          - mysql
     environment:
       MARIADB_DATABASE: ${WORDPRESS_DB_NAME}
       MARIADB_USER: ${WORDPRESS_DB_USER}
@@ -128,14 +136,27 @@ services:
     profiles: ["woocommerce"]
     user: "33:33"
     environment:
+      WORDPRESS_DB_HOST: mariadb
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
       WORDPRESS_URL: ${WORDPRESS_URL}
       WORDPRESS_TITLE: ${WORDPRESS_TITLE}
       WORDPRESS_ADMIN_USER: ${WORDPRESS_ADMIN_USER}
       WORDPRESS_ADMIN_PASSWORD: ${WORDPRESS_ADMIN_PASSWORD}
       WORDPRESS_ADMIN_EMAIL: ${WORDPRESS_ADMIN_EMAIL}
+      WOOCOMMERCE_WEBHOOK_SECRET: ${WOOCOMMERCE_WEBHOOK_SECRET:-change_this_to_a_random_string}
     volumes:
       - wordpress_data:/var/www/html
       - ./integrations/woocommerce/install.sh:/usr/local/bin/install-woocommerce.sh:ro
+      - ./integrations/woocommerce/setup-store.php:/opt/commerce-insights/setup-store.php:ro
+      - ./integrations/woocommerce/setup-webhooks.php:/opt/commerce-insights/setup-webhooks.php:ro
+      - ./integrations/woocommerce/run-action-scheduler.php:/opt/commerce-insights/run-action-scheduler.php:ro
+      - ./integrations/woocommerce/create-demo-order.php:/opt/commerce-insights/create-demo-order.php:ro
+      - ./integrations/woocommerce/create-webhook-test-order.php:/opt/commerce-insights/create-webhook-test-order.php:ro
+      - ./integrations/woocommerce/redeliver-order-webhooks.php:/opt/commerce-insights/redeliver-order-webhooks.php:ro
+      - ./integrations/woocommerce/plugins/commerce-insights-cpf:/var/www/html/wp-content/plugins/commerce-insights-cpf:ro
+      - ./integrations/woocommerce/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
     depends_on:
       wordpress:
         condition: service_healthy

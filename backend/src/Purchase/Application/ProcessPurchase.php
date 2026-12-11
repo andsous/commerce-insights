@@ -13,7 +13,6 @@ use Doctrine\Persistence\ManagerRegistry;
 
 final class ProcessPurchase
 {
-    private const SOURCE_API = 'api';
     private const MAX_ATTEMPTS = 3;
 
     public function __construct(private readonly ManagerRegistry $doctrine)
@@ -64,7 +63,7 @@ final class ProcessPurchase
             $this->normalizeMoney($command->amount),
             $this->normalizeMoney($command->discount),
             $command->purchasedAt,
-            self::SOURCE_API,
+            $command->source,
             $command->notes,
         );
 
