@@ -52,6 +52,40 @@ final class ListPurchasesQuery
         );
     }
 
+    public static function fromAnalyticsRequest(Request $request, bool $paginate = true): self
+    {
+        $query = $request->query->all();
+        $filtered = [
+            'dateFrom' => $query['dateFrom'] ?? null,
+            'dateTo' => $query['dateTo'] ?? null,
+        ];
+
+        if ($paginate) {
+            if (\array_key_exists('page', $query)) {
+                $filtered['page'] = $query['page'];
+            }
+            if (\array_key_exists('limit', $query)) {
+                $filtered['limit'] = $query['limit'];
+            }
+        }
+
+        return self::fromRequest(new Request($filtered));
+    }
+
+    public function applyDefaultTimelineWindow(): void
+    {
+        $hasFrom = \is_string($this->dateFrom) && '' !== $this->dateFrom;
+        $hasTo = \is_string($this->dateTo) && '' !== $this->dateTo;
+
+        if ($hasFrom || $hasTo) {
+            return;
+        }
+
+        $today = new \DateTimeImmutable('now', new \DateTimeZone('America/Sao_Paulo'));
+        $this->dateFrom = $today->modify('-29 days')->format('Y-m-d');
+        $this->dateTo = $today->format('Y-m-d');
+    }
+
     #[Assert\Callback]
     public function validate(ExecutionContextInterface $context): void
     {
