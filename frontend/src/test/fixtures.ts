@@ -1,4 +1,4 @@
-import type { AnalyticsOverview, PurchaseDetail, PurchaseListItem } from '../api/types'
+import type { AnalyticsOverview, AuthUser, PurchaseDetail, PurchaseListItem } from '../api/types'
 
 export const overviewFixture: AnalyticsOverview = {
   purchaseCount: 203,
@@ -32,6 +32,22 @@ export const purchaseDetail: PurchaseDetail = {
   ...purchaseRow,
   notes: 'Cliente solicitou nota simplificada.',
   items: [{ productName: 'Caderno universitário 200 folhas', quantity: 1, unitPrice: '24.90' }],
+}
+
+export const sessionUser: AuthUser = {
+  id: '1',
+  name: 'Ana Souza',
+  email: 'ana.souza@example.test',
+  roles: ['ROLE_USER'],
+}
+
+export const csrfTokens = {
+  login: 'login-csrf-token',
+  logout: 'logout-csrf-token',
+}
+
+export function isAuthMeUrl(url: string): boolean {
+  return url === '/api/v1/auth/me'
 }
 
 export function jsonResponse(body: unknown, status = 200): Response {

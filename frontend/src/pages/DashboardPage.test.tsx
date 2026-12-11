@@ -2,14 +2,15 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse, overviewFixture } from '../test/fixtures'
+import { withAuthenticatedSession } from '../test/authFetch'
 import { renderWithApp } from '../test/render'
 
 function stubDashboard(options?: { failOverview?: boolean }) {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (input: RequestInfo | URL) => {
+    vi.fn(
+      withAuthenticatedSession(async (input) => {
       const url = String(input)
-
       if (url.includes('/analytics/overview')) {
         if (options?.failOverview) {
           return jsonResponse({ message: 'Falha ao consultar o backend.' }, 500)
@@ -37,7 +38,8 @@ function stubDashboard(options?: { failOverview?: boolean }) {
       }
 
       return jsonResponse({ message: 'not found' }, 404)
-    }),
+      }),
+    ),
   )
 }
 
@@ -59,7 +61,8 @@ describe('DashboardPage', () => {
     renderWithApp('/')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Falha ao consultar o backend.')
-    vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) => {
+    vi.mocked(fetch).mockImplementation(
+      withAuthenticatedSession(async (input) => {
       const url = String(input)
       if (url.includes('/analytics/overview')) {
         return jsonResponse(overviewFixture)
@@ -73,7 +76,8 @@ describe('DashboardPage', () => {
         data: [],
         pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
       })
-    })
+      }),
+    )
 
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }))
     expect(await screen.findByText('Clientes únicos')).toBeInTheDocument()

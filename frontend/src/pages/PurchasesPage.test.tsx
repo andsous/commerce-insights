@@ -2,12 +2,14 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse, purchaseRow } from '../test/fixtures'
+import { withAuthenticatedSession } from '../test/authFetch'
 import { renderWithApp } from '../test/render'
 
 function stubPurchases(total = 1, data = [purchaseRow]) {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (input: RequestInfo | URL) => {
+    vi.fn(
+      withAuthenticatedSession(async (input) => {
       const url = String(input)
       if (url.startsWith('/api/v1/purchases?') || url === '/api/v1/purchases') {
         return jsonResponse({
@@ -17,7 +19,8 @@ function stubPurchases(total = 1, data = [purchaseRow]) {
       }
 
       return jsonResponse({ message: 'not found' }, 404)
-    }),
+      }),
+    ),
   )
 }
 
@@ -45,7 +48,16 @@ describe('PurchasesPage', () => {
   })
 
   it('shows empty and error states with retry', async () => {
-    const fetchMock = vi.fn(async () => jsonResponse({ message: 'Falha ao consultar o backend.' }, 500))
+    const fetchMock = vi.fn(
+      withAuthenticatedSession(async (input) => {
+      const url = String(input)
+        if (url.startsWith('/api/v1/purchases')) {
+          return jsonResponse({ message: 'Falha ao consultar o backend.' }, 500)
+        }
+
+        return jsonResponse({ message: 'not found' }, 404)
+      }),
+    )
     vi.stubGlobal('fetch', fetchMock)
     const user = userEvent.setup()
     renderWithApp('/compras')
@@ -63,7 +75,8 @@ describe('PurchasesPage', () => {
 
   it('navigates to the purchase detail', async () => {
     stubPurchases()
-    vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) => {
+    vi.mocked(fetch).mockImplementation(
+      withAuthenticatedSession(async (input) => {
       const url = String(input)
       if (url === '/api/v1/purchases/4') {
         return jsonResponse({
@@ -77,7 +90,8 @@ describe('PurchasesPage', () => {
         data: [purchaseRow],
         pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
       })
-    })
+      }),
+    )
 
     const user = userEvent.setup()
     renderWithApp('/compras?referenceCode=DEMO-000001')

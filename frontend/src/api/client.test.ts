@@ -21,6 +21,10 @@ describe('apiGet', () => {
       status: 404,
       message: 'Compra não encontrada.',
     })
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/v1/purchases/9',
+      expect.objectContaining({ credentials: 'same-origin', method: 'GET' }),
+    )
   })
 
   it('maps network failures to a communication error', async () => {

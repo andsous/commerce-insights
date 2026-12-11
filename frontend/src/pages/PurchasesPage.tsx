@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fetchPurchases } from '../api/client'
+import { useAuth } from '../auth/useAuth'
 import { queryErrorMessage } from '../api/queryError'
 import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
@@ -20,6 +21,8 @@ import {
 } from '../purchases/query'
 
 export function PurchasesPage() {
+  const { user } = useAuth()
+  const sessionKey = user?.id ?? 'anonymous'
   const [searchParams, setSearchParams] = useSearchParams()
   const applied = useMemo(() => parsePurchaseQuery(searchParams), [searchParams])
   const [draft, setDraft] = useState<PurchaseQuery>(applied)
@@ -27,8 +30,9 @@ export function PurchasesPage() {
   const listPath = search === '' ? '' : `?${search}`
 
   const purchasesQuery = useQuery({
-    queryKey: ['purchases', 'list', search],
+    queryKey: ['session', sessionKey, 'purchases', 'list', search],
     queryFn: ({ signal }) => fetchPurchases(signal, search),
+    enabled: Boolean(user),
   })
 
   const pagination = purchasesQuery.data?.pagination

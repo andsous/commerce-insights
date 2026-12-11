@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse, purchaseDetail } from '../test/fixtures'
+import { withAuthenticatedSession } from '../test/authFetch'
 import { renderWithApp } from '../test/render'
 
 describe('PurchaseDetailPage', () => {
@@ -11,7 +12,14 @@ describe('PurchaseDetailPage', () => {
   it('keeps listing filters on the back link', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => jsonResponse(purchaseDetail)),
+      vi.fn(withAuthenticatedSession(async (input) => {
+        const url = String(input)
+        if (url === '/api/v1/purchases/4') {
+          return jsonResponse(purchaseDetail)
+        }
+
+        return jsonResponse({ message: 'not found' }, 404)
+      })),
     )
 
     renderWithApp('/compras/4?customerName=Ana&dateFrom=2026-09-13')

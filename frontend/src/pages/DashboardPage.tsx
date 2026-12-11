@@ -22,10 +22,13 @@ import {
   rangeFromPreset,
   type PeriodPreset,
 } from '../lib/period'
+import { useAuth } from '../auth/useAuth'
 
 const PAGE_SIZE = 10
 
 export function DashboardPage() {
+  const { user } = useAuth()
+  const sessionKey = user?.id ?? 'anonymous'
   const [searchParams, setSearchParams] = useSearchParams()
   const range = useMemo(() => parsePeriodSearch(searchParams), [searchParams])
   const [draftFrom, setDraftFrom] = useState<string | null>(null)
@@ -40,20 +43,24 @@ export function DashboardPage() {
   const productQuery = `${query}&page=${String(productPage)}&limit=${String(PAGE_SIZE)}`
 
   const overview = useQuery({
-    queryKey: ['analytics', 'overview', range.from, range.to],
+    queryKey: ['session', sessionKey, 'analytics', 'overview', range.from, range.to],
     queryFn: ({ signal }) => fetchAnalyticsOverview(query, signal),
+    enabled: Boolean(user),
   })
   const timeline = useQuery({
-    queryKey: ['analytics', 'timeline', range.from, range.to],
+    queryKey: ['session', sessionKey, 'analytics', 'timeline', range.from, range.to],
     queryFn: ({ signal }) => fetchAnalyticsTimeline(query, signal),
+    enabled: Boolean(user),
   })
   const customers = useQuery({
-    queryKey: ['analytics', 'customers', range.from, range.to, customerPage],
+    queryKey: ['session', sessionKey, 'analytics', 'customers', range.from, range.to, customerPage],
     queryFn: ({ signal }) => fetchAnalyticsCustomers(customerQuery, signal),
+    enabled: Boolean(user),
   })
   const products = useQuery({
-    queryKey: ['analytics', 'products', range.from, range.to, productPage],
+    queryKey: ['session', sessionKey, 'analytics', 'products', range.from, range.to, productPage],
     queryFn: ({ signal }) => fetchAnalyticsProducts(productQuery, signal),
+    enabled: Boolean(user),
   })
 
   function applyPreset(preset: Exclude<PeriodPreset, 'custom'>) {

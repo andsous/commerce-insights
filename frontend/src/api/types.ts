@@ -7,6 +7,18 @@ export type ApiErrorBody = {
   violations?: { field: string; message: string }[]
 }
 
+export type AuthUser = {
+  id: string
+  name: string
+  email: string
+  roles: string[]
+}
+
+export type CsrfTokens = {
+  login: string
+  logout: string
+}
+
 export type Pagination = {
   page: number
   limit: number
@@ -32,27 +44,27 @@ export type PurchaseListItem = {
   source: string
 }
 
-export type PurchaseListResponse = {
-  data: PurchaseListItem[]
-  pagination: Pagination
-}
-
 export type PurchaseItem = {
   productName: string
   quantity: number
   unitPrice: string
 }
 
-export type PurchaseDetail = {
-  id: string
-  referenceCode: string
-  amount: string
-  discount: string
-  purchasedAt: string
+export type PurchaseDetail = PurchaseListItem & {
   notes: string | null
-  source: string
-  customer: PurchaseCustomer
   items: PurchaseItem[]
+}
+
+export type PurchaseListResponse = {
+  data: PurchaseListItem[]
+  pagination: Pagination
+}
+
+export type AnalyticsTimelinePoint = {
+  date: string
+  purchaseCount: number
+  totalPurchaseAmount: string
+  totalDiscount: string
 }
 
 export type AnalyticsOverview = {
@@ -82,13 +94,6 @@ export type AnalyticsProductRow = {
   totalQuantity: number
   totalPurchaseAmount: string
   averagePurchaseAmount: string
-}
-
-export type AnalyticsTimelinePoint = {
-  date: string
-  purchaseCount: number
-  totalPurchaseAmount: string
-  totalDiscount: string
 }
 
 export type AnalyticsListResponse<T> = {
