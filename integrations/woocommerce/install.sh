@@ -43,6 +43,8 @@ $WP plugin is-active woocommerce
 $WP plugin is-active commerce-insights-cpf
 
 $WP eval-file /opt/commerce-insights/setup-store.php
+$WP eval-file /opt/commerce-insights/setup-webhooks.php
+$WP eval-file /opt/commerce-insights/run-action-scheduler.php
 $WP eval-file /opt/commerce-insights/create-demo-order.php >/tmp/demo-order-id.txt
 ORDER_ID="$(tr -d '[:space:]' </tmp/demo-order-id.txt)"
 

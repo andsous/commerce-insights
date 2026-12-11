@@ -19,6 +19,7 @@ final readonly class CreatePurchaseCommand
         public string $customerCpf,
         public array $items,
         public ?string $notes,
+        public string $source = 'api',
     ) {
     }
 }

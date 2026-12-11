@@ -29,6 +29,29 @@ final class ProcessPurchaseTest extends DatabaseTestCase
         self::assertSame($cpf, $result->purchase->getCustomer()->getCpf());
     }
 
+    public function testPersistsWooCommerceSourceFromCommand(): void
+    {
+        $cpf = CpfFactory::valid(256789013);
+        $command = new CreatePurchaseCommand(
+            'WC-900001',
+            '79.90',
+            '0.00',
+            new \DateTimeImmutable('2026-12-11T14:30:00Z'),
+            'Bruno Costa',
+            'bruno.costa@example.test',
+            $cpf,
+            [new PurchaseItemCommand('Camiseta Demo', 1, '79.90')],
+            null,
+            'woocommerce',
+        );
+
+        $result = $this->processPurchase()($command);
+
+        self::assertTrue($result->created);
+        self::assertSame('woocommerce', $result->purchase->getSource());
+        self::assertSame('WC-900001', $result->purchase->getReferenceCode());
+    }
+
     public function testDuplicateReferenceIsIgnoredAndOriginalIsPreserved(): void
     {
         $process = $this->processPurchase();

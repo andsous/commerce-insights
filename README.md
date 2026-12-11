@@ -59,6 +59,6 @@ docker compose exec frontend npm run build
 docker compose --profile woocommerce up --build
 ```
 
-A loja fica em `http://localhost:${WORDPRESS_PORT:-8081}`. O serviço `wpcli` instala e ativa o plugin WooCommerce.
+A loja fica em `http://localhost:${WORDPRESS_PORT:-8081}`. O serviço `wpcli` instala o WooCommerce, configura webhooks nativos (`order.created` e `order.updated`) para `http://nginx/api/v1/webhooks/woocommerce` e ativa o plugin de CPF.
 
-A integração de pedidos com a API será implementada em fase posterior. O WordPress bloqueia, por padrão, requisições HTTP para endereços IP privados (incluindo a rede interna do Docker).
+Pedidos em `processing` ou `completed` geram a compra `WC-{orderId}`. Essa referência pressupõe uma única loja. Eventos `created` e `updated` do mesmo pedido resultam em uma única compra. O WordPress bloqueia, por padrão, requisições HTTP para endereços IP privados; no ambiente de demonstração, apenas o host `nginx` é liberado.
