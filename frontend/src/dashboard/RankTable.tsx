@@ -35,7 +35,7 @@ export function RankTable<T>({
   return (
     <section className="rounded-lg border border-app-border bg-app-surface">
       <div className="flex items-center justify-between border-b border-app-border px-4 py-3">
-        <h2 className="text-sm font-semibold text-app-text">{title}</h2>
+        <h2 className="text-sm font-semibold tracking-tight text-app-text">{title}</h2>
         {pagination && pagination.totalPages > 1 ? (
           <p className="text-xs text-app-muted">
             Página {formatInteger(pagination.page)} de {formatInteger(pagination.totalPages)}
@@ -58,7 +58,7 @@ export function RankTable<T>({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[32rem] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-app-border text-left text-xs tracking-wide text-app-muted uppercase">
+              <tr className="border-b border-app-border bg-app-bg text-left text-[11px] tracking-[0.06em] text-app-muted uppercase">
                 {columns.map((column) => (
                   <th
                     key={column.key}
@@ -71,7 +71,7 @@ export function RankTable<T>({
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={rowKey(row)} className="border-b border-app-border last:border-0">
+                <tr key={rowKey(row)} className="border-b border-app-border last:border-0 hover:bg-app-bg">
                   {columns.map((column) => (
                     <td
                       key={column.key}

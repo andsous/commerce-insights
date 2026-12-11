@@ -1,14 +1,20 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-app-bg: #f8fafc;
+  --color-app-primary: #263d63;
+  --color-app-sidebar: #111b30;
+  --color-app-accent: #b49b65;
+  --color-app-bg: #f5f7fa;
   --color-app-surface: #ffffff;
-  --color-app-text: #0f172a;
-  --color-app-muted: #64748b;
-  --color-app-border: #e2e8f0;
-  --color-app-accent: #2563eb;
-  --color-app-sidebar: #111827;
-  --color-app-sidebar-text: #cbd5e1;
+  --color-app-text: #182230;
+  --color-app-muted: #667085;
+  --color-app-border: #e4e7ec;
+  --color-app-sidebar-text: #c5cdd8;
+  --color-app-sidebar-hover: #18263f;
+  --color-app-sidebar-active: #1c2c4a;
+  --radius-app-sidebar: 24px;
+  --radius-app-card: 10px;
+  --shadow-app-kpi: 0 1px 2px rgb(24 34 48 / 0.05);
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -20,11 +26,13 @@ body,
 
 body {
   margin: 0;
-  background: #f8fafc;
-  color: #0f172a;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  background: var(--color-app-bg);
+  color: var(--color-app-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .tabular {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }

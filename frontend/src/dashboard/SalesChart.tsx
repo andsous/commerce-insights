@@ -33,7 +33,7 @@ export function SalesChart({ from, to, points, loading }: SalesChartProps) {
   return (
     <section className="rounded-lg border border-app-border bg-app-surface p-4">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-sm font-semibold text-app-text">Evolução no período</h2>
+        <h2 className="text-sm font-semibold tracking-tight text-app-text">Evolução no período</h2>
         <label className="flex items-center gap-2 text-sm text-app-muted">
           Série
           <Select
@@ -55,27 +55,32 @@ export function SalesChart({ from, to, points, loading }: SalesChartProps) {
       <div className="h-[280px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={rows} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-            <CartesianGrid stroke="#E2E8F0" vertical={false} />
+            <CartesianGrid stroke="#E4E7EC" vertical={false} />
             <XAxis
               dataKey="date"
               tickFormatter={formatDayMonth}
-              tick={{ fill: '#64748B', fontSize: 12 }}
-              axisLine={{ stroke: '#E2E8F0' }}
+              tick={{ fill: '#667085', fontSize: 11 }}
+              axisLine={{ stroke: '#E4E7EC' }}
               tickLine={false}
             />
             <YAxis
               tickFormatter={(value: number) => (series === 'count' ? formatInteger(value) : compactMoney(value))}
-              tick={{ fill: '#64748B', fontSize: 12 }}
+              tick={{ fill: '#667085', fontSize: 11 }}
               axisLine={false}
               tickLine={false}
               width={72}
             />
             <Tooltip
-              contentStyle={{ border: '1px solid #E2E8F0', borderRadius: 6 }}
+              contentStyle={{
+                border: '1px solid #E4E7EC',
+                borderRadius: 8,
+                color: '#182230',
+                fontSize: 12,
+              }}
               labelFormatter={(label) => formatIsoDate(String(label))}
               formatter={(value) => formatTooltip(series, Number(value ?? 0))}
             />
-            <Line type="linear" dataKey={series} stroke="#2563EB" strokeWidth={2} dot={false} />
+            <Line type="linear" dataKey={series} stroke="#263D63" strokeWidth={2} dot={false} activeDot={{ r: 3, fill: '#B49B65', stroke: '#263D63' }} />
           </LineChart>
         </ResponsiveContainer>
       </div>

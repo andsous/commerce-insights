@@ -65,7 +65,7 @@ export function PurchaseFilters({ draft, applied, onChange, onApply, onClear }: 
         </div>
       </div>
       <details className="mt-3" open={hasComplementaryFilters(applied) || hasComplementaryFilters(draft)}>
-        <summary className="cursor-pointer text-sm text-app-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent">
+        <summary className="cursor-pointer text-sm text-app-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary">
           Filtros complementares
         </summary>
         <div className="mt-3 flex flex-wrap items-end gap-3">
@@ -112,7 +112,7 @@ export function PurchaseFilters({ draft, applied, onChange, onApply, onClear }: 
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="min-w-[10rem] flex-1 text-xs font-medium text-app-muted">
+    <label className="min-w-[10rem] flex-1 text-[11px] font-medium tracking-[0.06em] text-app-muted uppercase">
       {label}
       <span className="mt-1 block">{children}</span>
     </label>

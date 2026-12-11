@@ -35,7 +35,7 @@ export function PeriodFilter({
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
       <div>
-        <p className="text-sm text-app-muted">Período de análise</p>
+        <p className="text-[11px] font-medium tracking-[0.08em] text-app-muted uppercase">Período de análise</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {presets.map((preset) => {
             const active = range.preset === preset.id
@@ -58,7 +58,7 @@ export function PeriodFilter({
           De
           <Input
             type="date"
-            className={`mt-1 w-[10.5rem] ${range.preset === 'custom' ? 'border-app-accent' : ''}`}
+            className={`mt-1 w-[10.5rem] ${range.preset === 'custom' ? 'border-app-primary' : ''}`}
             value={customFrom}
             onChange={(event) => onCustomFrom(event.target.value)}
           />
@@ -67,7 +67,7 @@ export function PeriodFilter({
           Até
           <Input
             type="date"
-            className={`mt-1 w-[10.5rem] ${range.preset === 'custom' ? 'border-app-accent' : ''}`}
+            className={`mt-1 w-[10.5rem] ${range.preset === 'custom' ? 'border-app-primary' : ''}`}
             value={customTo}
             onChange={(event) => onCustomTo(event.target.value)}
           />

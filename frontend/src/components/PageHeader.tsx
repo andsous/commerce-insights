@@ -29,7 +29,7 @@ export function PageHeader({ title, crumbs, leading, children }: PageHeaderProps
                 {crumb.to ? (
                   <Link
                     to={crumb.to}
-                    className="truncate hover:text-app-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+                    className="truncate hover:text-app-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary"
                   >
                     {crumb.label}
                   </Link>
@@ -40,7 +40,7 @@ export function PageHeader({ title, crumbs, leading, children }: PageHeaderProps
             ))}
           </nav>
         ) : null}
-        <h1 className="truncate text-base font-semibold text-app-text">{title}</h1>
+        <h1 className="truncate text-lg font-semibold tracking-tight text-app-text">{title}</h1>
       </div>
       {children ? <div className="hidden items-center gap-2 lg:flex">{children}</div> : null}
     </header>

@@ -88,7 +88,7 @@ export function DashboardPage() {
 
       <div className="mt-8 space-y-8">
         <section aria-labelledby="indicadores-titulo">
-          <h2 id="indicadores-titulo" className="mb-3 text-sm font-semibold text-app-text">
+          <h2 id="indicadores-titulo" className="mb-3 text-sm font-semibold tracking-tight text-app-text">
             Indicadores do período
           </h2>
           {overview.isError ? (

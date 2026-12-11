@@ -22,7 +22,7 @@ export function PurchaseDetailPage() {
       <p className="mb-4 text-sm">
         <Link
           to={listHref}
-          className="text-app-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+          className="font-medium text-app-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary"
         >
           Voltar para compras
         </Link>
@@ -50,10 +50,12 @@ export function PurchaseDetailPage() {
             <Info label="CPF" value={purchaseQuery.data.customer.cpf} />
           </dl>
           <section className="overflow-x-auto rounded-lg border border-app-border bg-app-surface">
-            <h2 className="border-b border-app-border px-4 py-3 text-sm font-semibold text-app-text">Produtos</h2>
+            <h2 className="border-b border-app-border px-4 py-3 text-sm font-semibold tracking-tight text-app-text">
+              Produtos
+            </h2>
             <table className="w-full min-w-[40rem] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-app-border text-xs tracking-wide text-app-muted uppercase">
+                <tr className="border-b border-app-border bg-app-bg text-[11px] tracking-[0.06em] text-app-muted uppercase">
                   <th className="px-4 py-3 text-left font-medium">Produto</th>
                   <th className="px-4 py-3 text-right font-medium">Quantidade</th>
                   <th className="px-4 py-3 text-right font-medium">Preço unitário</th>
@@ -62,7 +64,7 @@ export function PurchaseDetailPage() {
               </thead>
               <tbody>
                 {purchaseQuery.data.items.map((item) => (
-                  <tr key={`${item.productName}-${item.unitPrice}`} className="border-b border-app-border last:border-b-0">
+                  <tr key={`${item.productName}-${item.unitPrice}`} className="border-b border-app-border last:border-b-0 hover:bg-app-bg">
                     <td className="px-4 py-3 text-app-text">{item.productName}</td>
                     <td className="px-4 py-3 text-right tabular text-app-text">{formatInteger(item.quantity)}</td>
                     <td className="px-4 py-3 text-right tabular text-app-text">{formatMoney(item.unitPrice)}</td>
@@ -75,7 +77,7 @@ export function PurchaseDetailPage() {
             </table>
           </section>
           <section className="rounded-lg border border-app-border bg-app-surface p-4 text-sm">
-            <h2 className="text-sm font-semibold text-app-text">Observações</h2>
+            <h2 className="text-sm font-semibold tracking-tight text-app-text">Observações</h2>
             <p className="mt-2 text-app-muted">
               {purchaseQuery.data.notes && purchaseQuery.data.notes !== ''
                 ? purchaseQuery.data.notes
@@ -95,8 +97,8 @@ export function PurchaseDetailPage() {
 function Info({ label, value, tabular = false }: { label: string; value: string; tabular?: boolean }) {
   return (
     <div>
-      <dt className="text-app-muted">{label}</dt>
-      <dd className={`mt-1 text-app-text ${tabular ? 'tabular' : ''}`}>{value}</dd>
+      <dt className="text-[11px] font-medium tracking-[0.08em] text-app-muted uppercase">{label}</dt>
+      <dd className={`mt-1.5 font-medium text-app-text ${tabular ? 'tabular text-app-primary' : ''}`}>{value}</dd>
     </div>
   )
 }

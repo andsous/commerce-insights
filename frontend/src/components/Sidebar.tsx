@@ -15,18 +15,20 @@ export function Sidebar({ id = 'app-sidebar', onNavigate }: SidebarProps) {
   return (
     <aside
       id={id}
-      className="flex h-full w-[232px] shrink-0 flex-col bg-app-sidebar text-app-sidebar-text"
+      className="flex h-full min-h-0 w-[240px] shrink-0 flex-col overflow-hidden rounded-tr-app-sidebar rounded-br-app-sidebar bg-app-sidebar text-app-sidebar-text"
     >
-      <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-white/10 text-xs font-semibold tracking-wide text-white">
-          CI
-        </span>
-        <div>
-          <p className="text-[15px] leading-5 font-semibold tracking-tight text-white">Commerce Insights</p>
-          <p className="text-[11px] tracking-wide text-app-sidebar-text">Compras e indicadores</p>
+      <div className="px-5 pt-6 pb-2">
+        <div className="flex items-center gap-3">
+          <span className="flex size-8 items-center justify-center text-[12px] font-semibold tracking-[0.16em] text-app-accent">
+            CI
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[15px] leading-5 font-semibold tracking-tight text-white">Commerce Insights</p>
+            <p className="mt-0.5 text-[11px] leading-4 text-app-sidebar-text">Compras e indicadores</p>
+          </div>
         </div>
       </div>
-      <nav aria-label="Principal" className="flex flex-col gap-1 p-3">
+      <nav aria-label="Principal" className="mt-4 flex flex-col gap-1 px-3 pb-5">
         {links.map((link) => {
           const Icon = link.icon
           return (
@@ -36,14 +38,14 @@ export function Sidebar({ id = 'app-sidebar', onNavigate }: SidebarProps) {
               end={link.end}
               onClick={onNavigate}
               className={({ isActive }) =>
-                `flex items-center gap-2 rounded-md px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                `flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                   isActive
-                    ? 'bg-white/10 font-medium text-white'
-                    : 'text-app-sidebar-text hover:bg-white/5 hover:text-white'
+                    ? 'bg-app-sidebar-active font-medium text-white shadow-[inset_2px_0_0_0_var(--color-app-accent)]'
+                    : 'text-app-sidebar-text hover:bg-app-sidebar-hover hover:text-white'
                 }`
               }
             >
-              <Icon className="size-4 shrink-0" aria-hidden="true" />
+              <Icon className="size-[18px] shrink-0" aria-hidden="true" />
               {link.label}
             </NavLink>
           )

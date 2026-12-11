@@ -130,7 +130,7 @@ export function PurchasesPage() {
         {purchasesQuery.data && purchasesQuery.data.data.length > 0 ? (
           <table className="w-full min-w-[64rem] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-app-border text-xs tracking-wide text-app-muted uppercase">
+              <tr className="border-b border-app-border bg-app-bg text-[11px] tracking-[0.06em] text-app-muted uppercase">
                 <SortHeader label="Referência" field="referenceCode" current={applied} onSort={toggleSort} />
                 <th className="px-4 py-3 text-left font-medium">Cliente</th>
                 <SortHeader label="Data da compra" field="purchasedAt" current={applied} onSort={toggleSort} />
@@ -143,7 +143,7 @@ export function PurchasesPage() {
             </thead>
             <tbody>
               {purchasesQuery.data.data.map((purchase) => (
-                <tr key={purchase.id} className="border-b border-app-border last:border-b-0">
+                <tr key={purchase.id} className="border-b border-app-border last:border-b-0 hover:bg-app-bg">
                   <td className="px-4 py-3 font-medium text-app-text">{purchase.referenceCode}</td>
                   <td className="px-4 py-3 text-app-text">
                     <span className="block">{purchase.customer.name}</span>
@@ -157,7 +157,7 @@ export function PurchasesPage() {
                   <td className="px-4 py-3">
                     <Link
                       to={`/compras/${purchase.id}${listPath}`}
-                      className="text-sm font-medium text-app-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+                      className="text-sm font-medium text-app-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary"
                     >
                       Visualizar
                     </Link>
@@ -215,7 +215,7 @@ function SortHeader({
     <th className={`px-4 py-3 font-medium ${align === 'right' ? 'text-right' : 'text-left'}`}>
       <button
         type="button"
-        className={`inline-flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent ${
+        className={`inline-flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary ${
           align === 'right' ? 'flex-row-reverse' : ''
         }`}
         onClick={() => onSort(field)}
