@@ -92,6 +92,8 @@ services:
       WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
     volumes:
       - wordpress_data:/var/www/html
+      - ./integrations/woocommerce/plugins/commerce-insights-cpf:/var/www/html/wp-content/plugins/commerce-insights-cpf:ro
+      - ./integrations/woocommerce/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
     depends_on:
       mariadb:
         condition: service_healthy
@@ -108,6 +110,10 @@ services:
   mariadb:
     image: mariadb:11.4.7
     profiles: ["woocommerce"]
+    networks:
+      default:
+        aliases:
+          - mysql
     environment:
       MARIADB_DATABASE: ${WORDPRESS_DB_NAME}
       MARIADB_USER: ${WORDPRESS_DB_USER}
@@ -128,6 +134,10 @@ services:
     profiles: ["woocommerce"]
     user: "33:33"
     environment:
+      WORDPRESS_DB_HOST: mariadb
+      WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
+      WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+      WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
       WORDPRESS_URL: ${WORDPRESS_URL}
       WORDPRESS_TITLE: ${WORDPRESS_TITLE}
       WORDPRESS_ADMIN_USER: ${WORDPRESS_ADMIN_USER}
@@ -136,6 +146,10 @@ services:
     volumes:
       - wordpress_data:/var/www/html
       - ./integrations/woocommerce/install.sh:/usr/local/bin/install-woocommerce.sh:ro
+      - ./integrations/woocommerce/setup-store.php:/opt/commerce-insights/setup-store.php:ro
+      - ./integrations/woocommerce/create-demo-order.php:/opt/commerce-insights/create-demo-order.php:ro
+      - ./integrations/woocommerce/plugins/commerce-insights-cpf:/var/www/html/wp-content/plugins/commerce-insights-cpf:ro
+      - ./integrations/woocommerce/mu-plugins:/var/www/html/wp-content/mu-plugins:ro
     depends_on:
       wordpress:
         condition: service_healthy

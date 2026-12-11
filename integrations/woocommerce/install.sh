@@ -1,26 +1,77 @@
 #!/bin/sh
 set -eu
 
-WP="wp --allow-root --path=/var/www/html"
+WP="wp --path=/var/www/html"
+i=0
 
 until $WP core is-installed; do
-    echo "Waiting for WordPress core files..."
-    sleep 3
-    if $WP core is-installed 2>/dev/null; then
-        break
+    i=$((i + 1))
+    if [ "$i" -gt 40 ]; then
+        echo "WordPress did not become ready in time." >&2
+        exit 1
     fi
-    if [ -f /var/www/html/wp-includes/version.php ] && ! $WP core is-installed; then
+
+    if [ -f /var/www/html/wp-includes/version.php ] && [ -f /var/www/html/wp-config.php ]; then
         $WP core install \
             --url="${WORDPRESS_URL}" \
             --title="${WORDPRESS_TITLE}" \
             --admin_user="${WORDPRESS_ADMIN_USER}" \
             --admin_password="${WORDPRESS_ADMIN_PASSWORD}" \
             --admin_email="${WORDPRESS_ADMIN_EMAIL}" \
-            --skip-email
-        break
+            --skip-email \
+            || true
     fi
+
+    echo "Waiting for WordPress..."
+    sleep 5
 done
 
-$WP plugin install woocommerce --activate --force
+$WP option update home "${WORDPRESS_URL}"
+$WP option update siteurl "${WORDPRESS_URL}"
+$WP option update timezone_string "America/Sao_Paulo"
+$WP rewrite structure '/%postname%/' --hard
+
+if $WP plugin is-installed woocommerce; then
+    $WP plugin activate woocommerce
+else
+    # WooCommerce 9.8.5 supports WordPress 6.7 shipped in wordpress:6.7.2-php8.3-apache.
+    $WP plugin install woocommerce --version=9.8.5 --activate
+fi
+
+$WP plugin activate commerce-insights-cpf
 $WP plugin is-active woocommerce
-echo "WooCommerce plugin is installed and active."
+$WP plugin is-active commerce-insights-cpf
+
+$WP eval-file /opt/commerce-insights/setup-store.php
+$WP eval-file /opt/commerce-insights/create-demo-order.php >/tmp/demo-order-id.txt
+ORDER_ID="$(tr -d '[:space:]' </tmp/demo-order-id.txt)"
+
+echo "WooCommerce is installed and active."
+echo "Demo order id: ${ORDER_ID}"
+
+$WP eval "
+\$order = wc_get_order(${ORDER_ID});
+if (!\$order) { fwrite(STDERR, \"Order not found\n\"); exit(1); }
+\$cpf = (string) \$order->get_meta('_billing_cpf');
+if (\$cpf === '') { fwrite(STDERR, \"CPF meta missing\n\"); exit(1); }
+echo 'cpf_meta=_billing_cpf value='.\$cpf.PHP_EOL;
+foreach (\$order->get_meta_data() as \$meta) {
+    echo \$meta->key.'='.\$meta->value.PHP_EOL;
+}
+"
+
+echo "Probing Symfony via WordPress HTTP API..."
+$WP eval '
+$response = wp_remote_get("http://nginx/api/health", ["timeout" => 10]);
+if (is_wp_error($response)) {
+    fwrite(STDERR, $response->get_error_message().PHP_EOL);
+    exit(1);
+}
+$code = (int) wp_remote_retrieve_response_code($response);
+$body = (string) wp_remote_retrieve_body($response);
+echo "symfony_status=".$code.PHP_EOL;
+echo "symfony_body=".$body.PHP_EOL;
+if (200 !== $code) {
+    exit(1);
+}
+'
