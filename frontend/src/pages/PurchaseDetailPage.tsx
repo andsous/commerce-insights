@@ -1,20 +1,23 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { fetchPurchase } from '../api/client'
+import { useAuth } from '../auth/useAuth'
 import { queryErrorMessage } from '../api/queryError'
 import { ErrorState } from '../components/ErrorState'
 import { Skeleton } from '../components/Skeleton'
 import { formatDateTime, formatInteger, formatLineSubtotal, formatMoney, sourceLabel } from '../lib/format'
 
 export function PurchaseDetailPage() {
+  const { user } = useAuth()
+  const sessionKey = user?.id ?? 'anonymous'
   const { id } = useParams()
   const location = useLocation()
   const purchaseId = id ?? ''
   const listHref = `/compras${location.search}`
   const purchaseQuery = useQuery({
-    queryKey: ['purchases', purchaseId],
+    queryKey: ['session', sessionKey, 'purchases', purchaseId],
     queryFn: ({ signal }) => fetchPurchase(purchaseId, signal),
-    enabled: /^\d+$/.test(purchaseId),
+    enabled: Boolean(user) && /^\d+$/.test(purchaseId),
   })
 
   return (

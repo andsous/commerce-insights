@@ -1,0 +1,1278 @@
+openapi: 3.1.0
+info:
+  title: Commerce Insights API
+  version: 1.0.0
+  summary: Processamento e consulta de compras com indicadores comerciais.
+  description: |
+    Contratos efetivos da API REST do Commerce Insights.
+
+    Valores monetários nos JSON são **strings decimais** não negativas, com até duas casas
+    (`^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$`), sem notação científica. A aplicação opera em **BRL**.
+    Datas de filtro `Y-m-d` são interpretadas no fuso **America/Sao_Paulo**. Instantes persistidos
+    e devolvidos em listagens/detalhes usam ISO-8601 em **UTC**.
+
+    **Autenticação**
+    - Consultas GET comerciais exigem sessão de usuário (`ROLE_USER`) via cookie `CISESSID`.
+    - Login JSON exige CSRF (`GET /api/v1/auth/csrf`, campo `_csrf_token`, id `authenticate`).
+    - `POST /api/v1/purchases` autentica só com `X-Api-Key` (sem sessão).
+    - Webhook WooCommerce autentica só com HMAC no corpo bruto (sem sessão).
+    - Sessão, API Key e HMAC **não** se substituem.
+    - Fora do ambiente local, publique a API apenas em **HTTPS** (`cookie_secure: auto`).
+
+    **Limitações honestas**
+    - Não há cadastro público; o primeiro usuário é criado com `app:user:create`.
+    - Ambiente de demonstração; não use credenciais reais neste documento.
+    - Integração WooCommerce pressupõe **uma loja**; a referência gerada é `WC-{orderId}`.
+    - Pedidos fora de BRL são rejeitados.
+    - Estornos, cancelamentos e exclusão de compras **não** são processados.
+    - `POST /api/v1/purchases` devolve o CPF completo; as consultas GET devolvem CPF mascarado.
+  license:
+    name: Proprietary
+    identifier: UNLICENSED
+
+servers:
+  - url: /
+    description: Relativo ao host da API (Nginx do Compose).
+
+tags:
+  - name: Health
+    description: Disponibilidade do processo HTTP.
+  - name: Auth
+    description: Sessão de usuário, CSRF e identidade.
+  - name: Purchases
+    description: Criação e consulta de compras.
+  - name: Analytics
+    description: Indicadores e rankings no período.
+  - name: WooCommerce
+    description: Webhook nativo de pedidos (uma loja).
+
+security: []
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Verifica se a API responde.
+      responses:
+        '200':
+          description: Serviço disponível.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: ok
+
+  /api/v1/auth/csrf:
+    get:
+      tags: [Auth]
+      operationId: getAuthCsrf
+      summary: Emite tokens CSRF de login e logout.
+      description: Inicia a sessão anônima. Não autentica.
+      responses:
+        '200':
+          description: Tokens CSRF.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfTokensResponse'
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      operationId: postAuthLogin
+      summary: Autentica por e-mail e senha.
+      description: |
+        Corpo JSON com `email`, `password` e `_csrf_token` (id `authenticate`).
+        Regenera o identificador de sessão. Não revela se o e-mail existe.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Sessão autenticada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '401':
+          description: Credenciais inválidas (inclui usuário inativo).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              example:
+                message: Credenciais inválidas.
+        '403':
+          $ref: '#/components/responses/InvalidCsrf'
+        '429':
+          $ref: '#/components/responses/TooManyLoginAttempts'
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      operationId: getAuthMe
+      summary: Identidade da sessão atual.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Usuário autenticado. Sem hash de senha.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: postAuthLogout
+      summary: Encerra a sessão.
+      description: Exige CSRF id `logout`. Invalida a sessão no servidor e remove o cookie.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [_csrf_token]
+              additionalProperties: false
+              properties:
+                _csrf_token:
+                  type: string
+      responses:
+        '204':
+          description: Sessão encerrada.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/InvalidCsrf'
+
+  /api/v1/purchases:
+    get:
+      tags: [Purchases]
+      operationId: listPurchases
+      summary: Lista compras com filtros, paginação e ordenação.
+      description: |
+        Exige sessão `ROLE_USER`. API Key não autoriza este GET.
+        Não inclui itens nem observações.
+        CPF do cliente vem mascarado (`NNN.***.***-DD`).
+        Ordenação padrão: `purchasedAt` descendente.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ReferenceCode'
+        - $ref: '#/components/parameters/CustomerName'
+        - $ref: '#/components/parameters/CustomerEmail'
+        - $ref: '#/components/parameters/CustomerCpfFilter'
+        - $ref: '#/components/parameters/DateFrom'
+        - $ref: '#/components/parameters/DateTo'
+        - $ref: '#/components/parameters/AmountMin'
+        - $ref: '#/components/parameters/AmountMax'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: Página de compras.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseListResponse'
+              example:
+                data:
+                  - id: '4'
+                    referenceCode: DEMO-000001
+                    customer:
+                      id: '3'
+                      name: Ana Souza
+                      email: ana.souza@example.com
+                      cpf: 180.***.***-67
+                    amount: '23.66'
+                    discount: '1.24'
+                    purchasedAt: '2026-12-11T12:00:00+00:00'
+                    totalQuantity: 1
+                    source: api
+                pagination:
+                  page: 1
+                  limit: 20
+                  total: 203
+                  totalPages: 11
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+    post:
+      tags: [Purchases]
+      operationId: createPurchase
+      summary: Cria uma compra via API.
+      description: |
+        Exige o header `X-Api-Key`. Sessão de usuário **não** substitui a chave.
+        Idempotente pela `reference` (máx. 64 caracteres):
+        a primeira persistência responde 201; reenvios da mesma referência respondem 200
+        com o registro original inalterado.
+
+        O corpo usa `purchased_at` e `unit_price` (snake_case). A origem gravada é `api`.
+        O valor `amount` é persistido como informado (string decimal); a API não recalcula
+        líquido a partir dos itens. A resposta usa snake_case e devolve o **CPF completo**.
+      security:
+        - apiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePurchaseRequest'
+            example:
+              reference: API-000001
+              amount: '189.90'
+              discount: '10.00'
+              purchased_at: '2026-12-11T15:30:00Z'
+              notes: Compra demonstrativa.
+              customer:
+                name: Ana Souza
+                email: ana.souza@example.com
+                cpf: '52998224725'
+              items:
+                - name: Caderno universitário 200 folhas
+                  quantity: 1
+                  unit_price: '189.90'
+      responses:
+        '201':
+          description: Compra criada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseWriteResponse'
+        '200':
+          description: Referência já existente; devolve a compra original.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseWriteResponse'
+        '400':
+          description: JSON inválido ou raiz que não é objeto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              examples:
+                invalidJson:
+                  value:
+                    message: O corpo da requisição deve ser um JSON válido.
+                notObject:
+                  value:
+                    message: O corpo da requisição deve ser um objeto JSON.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/purchases/{id}:
+    get:
+      tags: [Purchases]
+      operationId: getPurchase
+      summary: Obtém o detalhe de uma compra.
+      description: |
+        Exige sessão `ROLE_USER`. `id` deve ser numérico (`\d+`). Inclui itens (nome, quantidade,
+        preço unitário como string decimal) e `notes`. CPF mascarado.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^\d+$'
+          example: '3'
+      responses:
+        '200':
+          description: Compra encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseDetailResponse'
+              examples:
+                demo:
+                  value:
+                    id: '4'
+                    referenceCode: DEMO-000001
+                    amount: '23.66'
+                    discount: '1.24'
+                    purchasedAt: '2026-12-11T12:00:00+00:00'
+                    notes: Cliente solicitou nota simplificada.
+                    source: api
+                    customer:
+                      id: '3'
+                      name: Ana Souza
+                      email: ana.souza@example.com
+                      cpf: 180.***.***-67
+                    items:
+                      - productName: Caderno universitário 200 folhas
+                        quantity: 1
+                        unitPrice: '24.90'
+                woocommerce:
+                  value:
+                    id: '3'
+                    referenceCode: WC-16
+                    amount: '159.70'
+                    discount: '0.00'
+                    purchasedAt: '2026-12-11T11:38:34+00:00'
+                    notes: Pedido de integracao
+                    source: woocommerce
+                    customer:
+                      id: '2'
+                      name: Bruno Costa
+                      email: bruno.costa@example.test
+                      cpf: 111.***.***-35
+                    items:
+                      - productName: Camiseta Demo
+                        quantity: 1
+                        unitPrice: '79.90'
+                      - productName: Caneca Demo
+                        quantity: 2
+                        unitPrice: '39.90'
+        '404':
+          description: Identificador inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              example:
+                message: Compra não encontrada.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/analytics/overview:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsOverview
+      summary: Onze indicadores agregados do período.
+      description: |
+        Exige sessão `ROLE_USER`. Filtro opcional por `dateFrom` e `dateTo` (America/Sao_Paulo
+        quando `Y-m-d`). Sem datas, considera todas as compras persistidas.
+
+        Indicadores (valores monetários como string decimal):
+        - `purchaseCount` — quantidade de compras
+        - `totalPurchaseAmount` — soma de `purchases.amount`
+        - `averagePurchaseAmount` — média de `purchases.amount`
+        - `totalDiscount` — soma de `purchases.discount`
+        - `averageDiscount` — média de `purchases.discount`
+        - `totalProductAmount` — soma de quantidade × preço unitário dos itens
+        - `averageProductAmount` — média do preço unitário ponderada pela quantidade
+        - `totalQuantity` — unidades vendidas
+        - `customerCount` — clientes distintos nas compras do período
+
+        `amount` persistido não é recalculado; pode divergir da soma bruta dos itens após desconto.
+      parameters:
+        - $ref: '#/components/parameters/AnalyticsDateFrom'
+        - $ref: '#/components/parameters/AnalyticsDateTo'
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Agregados do período.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/analytics/customers:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsCustomers
+      summary: Desempenho por cliente.
+      description: |
+        Exige sessão `ROLE_USER`. Ordenação fixa por `totalPurchaseAmount` descendente.
+        Paginação padrão página 1, limite 20, máximo 100.
+      parameters:
+        - $ref: '#/components/parameters/AnalyticsDateFrom'
+        - $ref: '#/components/parameters/AnalyticsDateTo'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Ranking paginado de clientes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsCustomerListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/analytics/products:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsProducts
+      summary: Desempenho por produto.
+      description: |
+        Exige sessão `ROLE_USER`. `totalPurchaseAmount` é a soma bruta quantidade × preço unitário.
+        Ordenação fixa por esse total, descendente. Paginação igual à de clientes.
+      parameters:
+        - $ref: '#/components/parameters/AnalyticsDateFrom'
+        - $ref: '#/components/parameters/AnalyticsDateTo'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Ranking paginado de produtos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsProductListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/analytics/timeline:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsTimeline
+      summary: Série diária de compras.
+      description: |
+        Exige sessão `ROLE_USER`. Sem `dateFrom`/`dateTo`, aplica os últimos 30 dias civis
+        em America/Sao_Paulo (hoje e os 29 dias anteriores).
+        O dia é `(purchased_at AT TIME ZONE 'America/Sao_Paulo')::date`.
+        Não há paginação. A série contém apenas dias com compras.
+      parameters:
+        - $ref: '#/components/parameters/AnalyticsDateFrom'
+        - $ref: '#/components/parameters/AnalyticsDateTo'
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Pontos diários ordenados por data crescente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsTimelineResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/webhooks/woocommerce:
+    post:
+      tags: [WooCommerce]
+      operationId: postWooCommerceWebhook
+      summary: Recebe webhooks nativos do WooCommerce.
+      description: |
+        Uma loja. Referência gerada `WC-{id}`. Idempotência pela referência via `ProcessPurchase`.
+        Sessão de usuário **não** substitui a assinatura HMAC. Não há estorno nem cancelamento.
+
+        **Ping de ativação (WooCommerce 11.3.2):** corpo exatamente `webhook_id={dígitos}`,
+        sem assinatura. Responde 200 `{ "message": "Webhook ativo." }`.
+
+        **Eventos comerciais aceitos:** headers `X-WC-Webhook-Topic` iguais a
+        `order.created` ou `order.updated`. Outros tópicos autenticados respondem 200
+        `{ "message": "Evento ignorado." }`.
+
+        **Status elegíveis:** `processing` e `completed`. Demais status autenticados
+        respondem 200 `{ "message": "Pedido ignorado." }`.
+
+        **HMAC:** `X-WC-Webhook-Signature` = Base64(HMAC-SHA256(corpo cru, segredo)).
+        Ausência, corpo assinado inválido ou segredo vazio → 401.
+
+        Moeda obrigatória `BRL`. CPF lido de `meta_data` com chave `_billing_cpf`.
+      parameters:
+        - name: X-WC-Webhook-Signature
+          in: header
+          required: false
+          description: Obrigatório para payloads comerciais. Dispensado no ping `webhook_id=`.
+          schema:
+            type: string
+        - name: X-WC-Webhook-Topic
+          in: header
+          required: false
+          schema:
+            type: string
+            enum: [order.created, order.updated]
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+              pattern: '^webhook_id=\d+$'
+            example: webhook_id=1
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WooCommerceOrderPayload'
+            example:
+              id: 16
+              status: processing
+              currency: BRL
+              total: '159.70'
+              discount_total: '0.00'
+              date_created_gmt: '2026-12-11 11:38:34'
+              customer_note: Pedido de integracao
+              billing:
+                first_name: Bruno
+                last_name: Costa
+                email: bruno.costa@example.test
+              meta_data:
+                - key: _billing_cpf
+                  value: '39053344705'
+              line_items:
+                - name: Camiseta Demo
+                  quantity: 1
+                  subtotal: '79.90'
+                - name: Caneca Demo
+                  quantity: 2
+                  subtotal: '79.80'
+      responses:
+        '200':
+          description: Ping, evento/status ignorado ou pedido processado (inclui duplicata).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              examples:
+                ping:
+                  value:
+                    message: Webhook ativo.
+                processed:
+                  value:
+                    message: Pedido processado.
+                ignoredTopic:
+                  value:
+                    message: Evento ignorado.
+                ignoredStatus:
+                  value:
+                    message: Pedido ignorado.
+        '400':
+          description: JSON comercial inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: Payload comercial mapeável mas inválido (BRL, CPF, itens, etc.).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              example:
+                message: Os dados do pedido são inválidos.
+        '500':
+          description: Falha inesperada ao persistir.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+              example:
+                message: Falha ao processar o pedido.
+
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: Chave configurada em `API_KEY`. Comparação com `hash_equals`. Não autoriza GET comerciais.
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: CISESSID
+      description: |
+        Sessão HttpOnly, SameSite=Lax, host-only, Secure quando HTTPS.
+        Não armazenar tokens no localStorage. Não autoriza POST de integração.
+
+  parameters:
+    ReferenceCode:
+      name: referenceCode
+      in: query
+      schema:
+        type: string
+        maxLength: 64
+    CustomerName:
+      name: customerName
+      in: query
+      schema:
+        type: string
+        maxLength: 255
+    CustomerEmail:
+      name: customerEmail
+      in: query
+      schema:
+        type: string
+        maxLength: 255
+    CustomerCpfFilter:
+      name: customerCpf
+      in: query
+      description: CPF com dígitos verificadores válidos (com ou sem máscara).
+      schema:
+        type: string
+    DateFrom:
+      name: dateFrom
+      in: query
+      description: |
+        Início do intervalo. `Y-m-d` = 00:00 America/Sao_Paulo. Também aceita ISO-8601 com fuso.
+        Deve ser anterior ao instante final quando ambos existem.
+      schema:
+        type: string
+      example: '2026-09-13'
+    DateTo:
+      name: dateTo
+      in: query
+      description: |
+        Fim do intervalo. `Y-m-d` = início do dia seguinte em America/Sao_Paulo (exclusivo).
+        Também aceita ISO-8601 com fuso.
+      schema:
+        type: string
+      example: '2026-12-11'
+    AmountMin:
+      name: amountMin
+      in: query
+      schema:
+        $ref: '#/components/schemas/MoneyString'
+    AmountMax:
+      name: amountMax
+      in: query
+      schema:
+        $ref: '#/components/schemas/MoneyString'
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Sort:
+      name: sort
+      in: query
+      description: |
+        Campo `purchasedAt`, `amount`, `id` ou `referenceCode`, com direção `ASC` ou `DESC`
+        (`campo:DIR` ou prefixo `-campo` para DESC). Padrão `purchasedAt` DESC.
+      schema:
+        type: string
+      example: amount:DESC
+    AnalyticsDateFrom:
+      name: dateFrom
+      in: query
+      description: Igual ao filtro de compras. Analytics ignora os demais filtros de listagem.
+      schema:
+        type: string
+      example: '2026-09-13'
+    AnalyticsDateTo:
+      name: dateTo
+      in: query
+      schema:
+        type: string
+      example: '2026-12-11'
+
+  responses:
+    Unauthorized:
+      description: Autenticação recusada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+          example:
+            message: Não autorizado.
+    Forbidden:
+      description: Autenticado sem permissão.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+          example:
+            message: Acesso negado.
+    InvalidCsrf:
+      description: Token CSRF ausente ou inválido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+          example:
+            message: Token CSRF inválido.
+    TooManyLoginAttempts:
+      description: Limite de tentativas de login (IP e e-mail).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MessageResponse'
+          example:
+            message: Muitas tentativas. Tente novamente mais tarde.
+    ValidationError:
+      description: Parâmetros ou corpo inválidos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorResponse'
+          example:
+            message: Os dados informados são inválidos.
+            violations:
+              - field: dateFrom
+                message: A data inicial deve ser anterior à data final.
+
+  schemas:
+    MoneyString:
+      type: string
+      pattern: '^(?:0|[1-9]\d{0,11})(?:\.\d{1,2})?$'
+      description: Decimal não negativo em texto, até duas casas. Não usar number/float.
+      examples:
+        - '0.00'
+        - '159.70'
+        - '104513.48'
+
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: ok
+
+    CsrfTokensResponse:
+      type: object
+      additionalProperties: false
+      required: [login, logout]
+      properties:
+        login:
+          type: string
+        logout:
+          type: string
+
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password, _csrf_token]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 12
+        _csrf_token:
+          type: string
+
+    AuthUser:
+      type: object
+      additionalProperties: false
+      required: [id, name, email, roles]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          items:
+            type: string
+
+    MessageResponse:
+      type: object
+      additionalProperties: false
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    ValidationErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [message, violations]
+      properties:
+        message:
+          type: string
+        violations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+
+    Pagination:
+      type: object
+      additionalProperties: false
+      required: [page, limit, total, totalPages]
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+          description: Zero quando `total` é zero; caso contrário ceil(total / limit).
+
+    MaskedCustomer:
+      type: object
+      additionalProperties: false
+      required: [id, name, email, cpf]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        cpf:
+          type: string
+          description: Máscara `NNN.***.***-DD` (três primeiros e dois dígitos verificadores).
+          example: 180.***.***-67
+
+    PurchaseListItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - referenceCode
+        - customer
+        - amount
+        - discount
+        - purchasedAt
+        - totalQuantity
+        - source
+      properties:
+        id:
+          type: string
+        referenceCode:
+          type: string
+        customer:
+          $ref: '#/components/schemas/MaskedCustomer'
+        amount:
+          $ref: '#/components/schemas/MoneyString'
+        discount:
+          $ref: '#/components/schemas/MoneyString'
+        purchasedAt:
+          type: string
+          format: date-time
+        totalQuantity:
+          type: integer
+        source:
+          type: string
+          description: Valores observados `api` e `woocommerce`.
+
+    PurchaseListResponse:
+      type: object
+      additionalProperties: false
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseListItem'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    PurchaseDetailItem:
+      type: object
+      additionalProperties: false
+      required: [productName, quantity, unitPrice]
+      properties:
+        productName:
+          type: string
+        quantity:
+          type: integer
+        unitPrice:
+          $ref: '#/components/schemas/MoneyString'
+
+    PurchaseDetailResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - referenceCode
+        - amount
+        - discount
+        - purchasedAt
+        - notes
+        - source
+        - customer
+        - items
+      properties:
+        id:
+          type: string
+        referenceCode:
+          type: string
+        amount:
+          $ref: '#/components/schemas/MoneyString'
+        discount:
+          $ref: '#/components/schemas/MoneyString'
+        purchasedAt:
+          type: string
+          format: date-time
+        notes:
+          type: [string, 'null']
+        source:
+          type: string
+        customer:
+          $ref: '#/components/schemas/MaskedCustomer'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseDetailItem'
+
+    CreatePurchaseCustomer:
+      type: object
+      additionalProperties: false
+      required: [name, email, cpf]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        cpf:
+          type: string
+          description: CPF com dígitos verificadores válidos.
+
+    CreatePurchaseItem:
+      type: object
+      additionalProperties: false
+      required: [name, quantity, unit_price]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        quantity:
+          type: integer
+          minimum: 1
+        unit_price:
+          $ref: '#/components/schemas/MoneyString'
+
+    CreatePurchaseRequest:
+      type: object
+      additionalProperties: true
+      required: [reference, amount, discount, purchased_at, customer, items]
+      properties:
+        reference:
+          type: string
+          maxLength: 64
+        amount:
+          $ref: '#/components/schemas/MoneyString'
+        discount:
+          $ref: '#/components/schemas/MoneyString'
+        purchased_at:
+          type: string
+          description: ISO-8601 com fuso (`Z` ou offset). Persistido em UTC.
+          example: '2026-12-11T15:30:00Z'
+        notes:
+          type: [string, 'null']
+        customer:
+          $ref: '#/components/schemas/CreatePurchaseCustomer'
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CreatePurchaseItem'
+
+    PurchaseWriteCustomer:
+      type: object
+      additionalProperties: false
+      required: [id, name, email, cpf]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        cpf:
+          type: string
+          description: CPF completo (não mascarado neste endpoint).
+
+    PurchaseWriteItem:
+      type: object
+      additionalProperties: false
+      required: [product_name, quantity, unit_price]
+      properties:
+        product_name:
+          type: string
+        quantity:
+          type: integer
+        unit_price:
+          $ref: '#/components/schemas/MoneyString'
+
+    PurchaseWriteResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - reference
+        - amount
+        - discount
+        - purchased_at
+        - notes
+        - source
+        - customer
+        - items
+      properties:
+        id:
+          type: string
+        reference:
+          type: string
+        amount:
+          $ref: '#/components/schemas/MoneyString'
+        discount:
+          $ref: '#/components/schemas/MoneyString'
+        purchased_at:
+          type: string
+          format: date-time
+        notes:
+          type: [string, 'null']
+        source:
+          type: string
+          const: api
+        customer:
+          $ref: '#/components/schemas/PurchaseWriteCustomer'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseWriteItem'
+
+    AnalyticsOverview:
+      type: object
+      additionalProperties: false
+      required:
+        - purchaseCount
+        - totalPurchaseAmount
+        - averagePurchaseAmount
+        - totalDiscount
+        - averageDiscount
+        - totalProductAmount
+        - averageProductAmount
+        - totalQuantity
+        - customerCount
+      properties:
+        purchaseCount:
+          type: integer
+        totalPurchaseAmount:
+          $ref: '#/components/schemas/MoneyString'
+        averagePurchaseAmount:
+          $ref: '#/components/schemas/MoneyString'
+        totalDiscount:
+          $ref: '#/components/schemas/MoneyString'
+        averageDiscount:
+          $ref: '#/components/schemas/MoneyString'
+        totalProductAmount:
+          $ref: '#/components/schemas/MoneyString'
+        averageProductAmount:
+          $ref: '#/components/schemas/MoneyString'
+        totalQuantity:
+          type: integer
+        customerCount:
+          type: integer
+
+    AnalyticsCustomerRow:
+      type: object
+      additionalProperties: false
+      required:
+        - customerId
+        - customerName
+        - purchaseCount
+        - totalPurchaseAmount
+        - averagePurchaseAmount
+      properties:
+        customerId:
+          type: string
+        customerName:
+          type: string
+        purchaseCount:
+          type: integer
+        totalPurchaseAmount:
+          $ref: '#/components/schemas/MoneyString'
+        averagePurchaseAmount:
+          $ref: '#/components/schemas/MoneyString'
+
+    AnalyticsCustomerListResponse:
+      type: object
+      additionalProperties: false
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsCustomerRow'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    AnalyticsProductRow:
+      type: object
+      additionalProperties: false
+      required:
+        - productId
+        - productName
+        - purchaseCount
+        - totalQuantity
+        - totalPurchaseAmount
+        - averagePurchaseAmount
+      properties:
+        productId:
+          type: string
+        productName:
+          type: string
+        purchaseCount:
+          type: integer
+        totalQuantity:
+          type: integer
+        totalPurchaseAmount:
+          $ref: '#/components/schemas/MoneyString'
+        averagePurchaseAmount:
+          $ref: '#/components/schemas/MoneyString'
+
+    AnalyticsProductListResponse:
+      type: object
+      additionalProperties: false
+      required: [data, pagination]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsProductRow'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    AnalyticsTimelinePoint:
+      type: object
+      additionalProperties: false
+      required: [date, purchaseCount, totalPurchaseAmount, totalDiscount]
+      properties:
+        date:
+          type: string
+          format: date
+        purchaseCount:
+          type: integer
+        totalPurchaseAmount:
+          $ref: '#/components/schemas/MoneyString'
+        totalDiscount:
+          $ref: '#/components/schemas/MoneyString'
+
+    AnalyticsTimelineResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsTimelinePoint'
+
+    WooCommerceBilling:
+      type: object
+      additionalProperties: true
+      required: [email]
+      properties:
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+          format: email
+
+    WooCommerceMeta:
+      type: object
+      additionalProperties: true
+      properties:
+        key:
+          type: string
+        value:
+          type: [string, integer]
+
+    WooCommerceLineItem:
+      type: object
+      additionalProperties: true
+      required: [name, quantity, subtotal]
+      properties:
+        name:
+          type: string
+        quantity:
+          type: [integer, string]
+        subtotal:
+          $ref: '#/components/schemas/MoneyString'
+
+    WooCommerceOrderPayload:
+      type: object
+      additionalProperties: true
+      required: [id, status, currency, total, billing, line_items]
+      properties:
+        id:
+          type: [integer, string]
+        status:
+          type: string
+        currency:
+          type: string
+          const: BRL
+        total:
+          $ref: '#/components/schemas/MoneyString'
+        discount_total:
+          $ref: '#/components/schemas/MoneyString'
+        date_created_gmt:
+          type: string
+        customer_note:
+          type: [string, 'null']
+        billing:
+          $ref: '#/components/schemas/WooCommerceBilling'
+        meta_data:
+          type: array
+          items:
+            $ref: '#/components/schemas/WooCommerceMeta'
+        line_items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/WooCommerceLineItem'

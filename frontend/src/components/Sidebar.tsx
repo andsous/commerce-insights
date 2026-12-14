@@ -1,5 +1,6 @@
-import { LayoutDashboard, ShoppingBag } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { LayoutDashboard, LogOut, ShoppingBag } from 'lucide-react'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/useAuth'
 
 const links = [
   { to: '/', label: 'Visão geral', icon: LayoutDashboard, end: true },
@@ -12,6 +13,23 @@ type SidebarProps = {
 }
 
 export function Sidebar({ id = 'app-sidebar', onNavigate }: SidebarProps) {
+  const { user, logout, logoutPending, logoutError } = useAuth()
+  const navigate = useNavigate()
+
+  async function onLogout() {
+    if (logoutPending) {
+      return
+    }
+
+    try {
+      await logout()
+      onNavigate?.()
+      void navigate('/login', { replace: true })
+    } catch {
+      // Logout stays pending until the session is invalidated; the error is shown below.
+    }
+  }
+
   return (
     <aside
       id={id}
@@ -51,6 +69,28 @@ export function Sidebar({ id = 'app-sidebar', onNavigate }: SidebarProps) {
           )
         })}
       </nav>
+      <div className="mt-auto border-t border-white/10 px-4 py-4">
+        {user ? (
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-white">{user.name}</p>
+            <p className="truncate text-xs text-app-sidebar-text">{user.email}</p>
+          </div>
+        ) : null}
+        {logoutError ? (
+          <p className="mt-2 text-xs text-white" role="alert">
+            Não foi possível encerrar a sessão.
+          </p>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => void onLogout()}
+          disabled={logoutPending}
+          className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg px-3 text-sm text-app-sidebar-text hover:bg-app-sidebar-hover hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <LogOut className="size-4 shrink-0" aria-hidden="true" />
+          {logoutPending ? 'Saindo…' : 'Sair'}
+        </button>
+      </div>
     </aside>
   )
 }

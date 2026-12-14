@@ -1,0 +1,52 @@
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+        App\Auth\Entity\User: 'auto'
+
+    providers:
+        app_users:
+            entity:
+                class: App\Auth\Entity\User
+                property: email
+
+    firewalls:
+        dev:
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        integration:
+            pattern: ^/api/v1/(purchases|webhooks/woocommerce)$
+            methods: [POST]
+            security: false
+        main:
+            lazy: true
+            provider: app_users
+            user_checker: App\Auth\Security\UserChecker
+            entry_point: App\Auth\Security\JsonAuthenticationEntryPoint
+            access_denied_handler: App\Auth\Security\JsonAccessDeniedHandler
+            custom_authenticators:
+                - App\Auth\Security\JsonLoginAuthenticator
+            stateless: false
+
+    access_control:
+        - { path: ^/api/health$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/auth/csrf$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/auth/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/purchases$, methods: [POST], roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/webhooks/woocommerce$, methods: [POST], roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/purchases, roles: ROLE_USER }
+        - { path: ^/api/v1/analytics, roles: ROLE_USER }
+        - { path: ^/api/v1/auth, roles: ROLE_USER }
+
+when@test:
+    security:
+        password_hashers:
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10
+            App\Auth\Entity\User:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10

@@ -1,5 +1,8 @@
 FROM node:22.21.0-bookworm-slim
 
+# npm 10.9.x Arborist throws "edgesOut" on npm install with this tree; npm ci is fine.
+RUN npm install -g npm@11.6.2
+
 WORKDIR /app
 
 COPY entrypoint.sh /usr/local/bin/frontend-entrypoint.sh
