@@ -19,10 +19,12 @@ function Metric({
   emphasis?: boolean
 }) {
   return (
-    <div className="rounded-app-card border border-app-border bg-app-surface p-5 shadow-app-kpi">
-      <p className="text-xs font-medium tracking-wide text-app-muted">{label}</p>
+    <div className="rounded-app-card border border-app-border bg-white p-5 shadow-app-kpi">
+      <p className="text-[11px] font-medium tracking-[0.08em] text-app-muted uppercase">{label}</p>
       <p
-        className={`mt-2 tabular leading-none font-semibold text-app-primary ${emphasis ? 'text-[30px]' : 'text-[23px]'}`}
+        className={`mt-3 tabular leading-none tracking-tight ${
+          emphasis ? 'text-[28px] font-semibold text-app-primary' : 'text-[22px] font-medium text-app-text'
+        }`}
       >
         {value}
       </p>

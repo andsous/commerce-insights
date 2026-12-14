@@ -37,7 +37,7 @@ export function AppLayout() {
 
   return (
     <div className="flex h-full bg-app-bg text-app-text">
-      <div className="hidden h-full min-h-0 shrink-0 overflow-visible md:block">
+      <div className="hidden h-full min-h-0 shrink-0 overflow-visible p-3 pr-0 md:block">
         <Sidebar />
       </div>
       {open ? (
@@ -48,7 +48,7 @@ export function AppLayout() {
             aria-label="Fechar menu"
             onClick={() => setOpen(false)}
           />
-          <div className="relative z-50 h-full w-[240px] overflow-visible">
+          <div className="relative z-50 h-full w-[264px] overflow-visible p-3">
             <Sidebar onNavigate={() => setOpen(false)} />
           </div>
         </div>

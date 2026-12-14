@@ -42,17 +42,21 @@ export function PurchaseDetailPage() {
       ) : null}
       {purchaseQuery.data ? (
         <div className="space-y-6">
-          <dl className="grid gap-4 rounded-lg border border-app-border bg-app-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            <Info label="Referência" value={purchaseQuery.data.referenceCode} />
-            <Info label="Data" value={formatDateTime(purchaseQuery.data.purchasedAt)} />
-            <Info label="Origem" value={sourceLabel(purchaseQuery.data.source)} />
-            <Info label="Valor líquido" value={formatMoney(purchaseQuery.data.amount)} tabular />
-            <Info label="Desconto total" value={formatMoney(purchaseQuery.data.discount)} tabular />
-            <Info label="Cliente" value={purchaseQuery.data.customer.name} />
-            <Info label="E-mail" value={purchaseQuery.data.customer.email} />
-            <Info label="CPF" value={purchaseQuery.data.customer.cpf} />
-          </dl>
-          <section className="overflow-x-auto rounded-lg border border-app-border bg-app-surface">
+          <div className="grid gap-4 lg:grid-cols-3">
+            <dl className="grid gap-4 rounded-app-card border border-app-border bg-app-surface p-5 text-sm sm:grid-cols-2 lg:col-span-2">
+              <Info label="Referência" value={purchaseQuery.data.referenceCode} />
+              <Info label="Data" value={formatDateTime(purchaseQuery.data.purchasedAt)} />
+              <Info label="Origem" value={sourceLabel(purchaseQuery.data.source)} />
+              <Info label="Cliente" value={purchaseQuery.data.customer.name} />
+              <Info label="E-mail" value={purchaseQuery.data.customer.email} />
+              <Info label="CPF" value={purchaseQuery.data.customer.cpf} />
+            </dl>
+            <dl className="grid gap-4 rounded-app-card border border-app-border bg-white p-5 text-sm">
+              <Info label="Valor líquido" value={formatMoney(purchaseQuery.data.amount)} tabular />
+              <Info label="Desconto total" value={formatMoney(purchaseQuery.data.discount)} tabular />
+            </dl>
+          </div>
+          <section className="overflow-x-auto rounded-app-card border border-app-border bg-app-surface">
             <h2 className="border-b border-app-border px-4 py-3 text-sm font-semibold tracking-tight text-app-text">
               Produtos
             </h2>
@@ -67,11 +71,11 @@ export function PurchaseDetailPage() {
               </thead>
               <tbody>
                 {purchaseQuery.data.items.map((item) => (
-                  <tr key={`${item.productName}-${item.unitPrice}`} className="border-b border-app-border last:border-b-0 hover:bg-app-bg">
+                  <tr key={`${item.productName}-${item.unitPrice}`} className="border-b border-app-border last:border-b-0 transition-colors duration-150 hover:bg-app-bg">
                     <td className="px-4 py-3 text-app-text">{item.productName}</td>
                     <td className="px-4 py-3 text-right tabular text-app-text">{formatInteger(item.quantity)}</td>
                     <td className="px-4 py-3 text-right tabular text-app-text">{formatMoney(item.unitPrice)}</td>
-                    <td className="px-4 py-3 text-right tabular text-app-text">
+                    <td className="px-4 py-3 text-right tabular font-medium text-app-primary">
                       {formatLineSubtotal(item.quantity, item.unitPrice)}
                     </td>
                   </tr>
@@ -79,7 +83,7 @@ export function PurchaseDetailPage() {
               </tbody>
             </table>
           </section>
-          <section className="rounded-lg border border-app-border bg-app-surface p-4 text-sm">
+          <section className="rounded-app-card border border-app-border bg-app-surface p-5 text-sm">
             <h2 className="text-sm font-semibold tracking-tight text-app-text">Observações</h2>
             <p className="mt-2 text-app-muted">
               {purchaseQuery.data.notes && purchaseQuery.data.notes !== ''
@@ -101,7 +105,7 @@ function Info({ label, value, tabular = false }: { label: string; value: string;
   return (
     <div>
       <dt className="text-[11px] font-medium tracking-[0.08em] text-app-muted uppercase">{label}</dt>
-      <dd className={`mt-1.5 font-medium text-app-text ${tabular ? 'tabular text-app-primary' : ''}`}>{value}</dd>
+      <dd className={`mt-1.5 font-medium ${tabular ? 'tabular text-[22px] tracking-tight text-app-primary' : 'text-app-text'}`}>{value}</dd>
     </div>
   )
 }
