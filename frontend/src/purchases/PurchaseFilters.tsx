@@ -20,7 +20,7 @@ export function PurchaseFilters({ draft, applied, onChange, onApply, onClear }: 
 
   return (
     <form
-      className="rounded-lg border border-app-border bg-app-surface p-4"
+      className="rounded-app-card border border-app-border bg-app-surface p-4"
       onSubmit={(event) => {
         event.preventDefault()
         onApply()

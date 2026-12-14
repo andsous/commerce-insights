@@ -33,7 +33,7 @@ export function RankTable<T>({
   onPageChange,
 }: RankTableProps<T>) {
   return (
-    <section className="rounded-lg border border-app-border bg-app-surface">
+    <section className="rounded-app-card border border-app-border bg-app-surface">
       <div className="flex items-center justify-between border-b border-app-border px-4 py-3">
         <h2 className="text-sm font-semibold tracking-tight text-app-text">{title}</h2>
         {pagination && pagination.totalPages > 1 ? (
@@ -71,7 +71,7 @@ export function RankTable<T>({
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={rowKey(row)} className="border-b border-app-border last:border-0 hover:bg-app-bg">
+                <tr key={rowKey(row)} className="border-b border-app-border last:border-0 transition-colors duration-150 hover:bg-app-bg">
                   {columns.map((column) => (
                     <td
                       key={column.key}

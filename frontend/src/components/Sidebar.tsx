@@ -33,7 +33,7 @@ export function Sidebar({ id = 'app-sidebar', onNavigate }: SidebarProps) {
   return (
     <aside
       id={id}
-      className="flex h-full min-h-0 w-[240px] shrink-0 flex-col overflow-hidden rounded-tr-app-sidebar rounded-br-app-sidebar bg-app-sidebar text-app-sidebar-text"
+      className="flex h-full min-h-0 w-[240px] shrink-0 flex-col overflow-hidden rounded-app-sidebar bg-app-sidebar text-app-sidebar-text"
     >
       <div className="px-5 pt-6 pb-2">
         <div className="flex items-center gap-3">

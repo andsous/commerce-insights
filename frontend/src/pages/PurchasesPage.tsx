@@ -113,7 +113,7 @@ export function PurchasesPage() {
         </label>
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-lg border border-app-border bg-app-surface">
+      <div className="mt-4 overflow-x-auto rounded-app-card border border-app-border bg-app-surface">
         {purchasesQuery.isPending ? (
           <div className="space-y-2 p-4">
             <Skeleton className="h-8" />
@@ -147,7 +147,7 @@ export function PurchasesPage() {
             </thead>
             <tbody>
               {purchasesQuery.data.data.map((purchase) => (
-                <tr key={purchase.id} className="border-b border-app-border last:border-b-0 hover:bg-app-bg">
+                <tr key={purchase.id} className="border-b border-app-border last:border-b-0 transition-colors duration-150 hover:bg-app-bg">
                   <td className="px-4 py-3 font-medium text-app-text">{purchase.referenceCode}</td>
                   <td className="px-4 py-3 text-app-text">
                     <span className="block">{purchase.customer.name}</span>
@@ -156,7 +156,7 @@ export function PurchasesPage() {
                   <td className="px-4 py-3 text-app-text">{formatDateTime(purchase.purchasedAt)}</td>
                   <td className="px-4 py-3 text-right tabular text-app-text">{formatInteger(purchase.totalQuantity)}</td>
                   <td className="px-4 py-3 text-right tabular text-app-text">{formatMoney(purchase.discount)}</td>
-                  <td className="px-4 py-3 text-right tabular text-app-text">{formatMoney(purchase.amount)}</td>
+                  <td className="px-4 py-3 text-right tabular font-medium text-app-primary">{formatMoney(purchase.amount)}</td>
                   <td className="px-4 py-3 text-app-text">{sourceLabel(purchase.source)}</td>
                   <td className="px-4 py-3">
                     <Link

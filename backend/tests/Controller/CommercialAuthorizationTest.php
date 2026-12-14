@@ -52,6 +52,7 @@ final class CommercialAuthorizationTest extends WebTestCase
         ] as $path) {
             $client->request('GET', $path);
             self::assertResponseStatusCodeSame(200, $path);
+            self::assertStringContainsString('no-store', (string) $client->getResponse()->headers->get('Cache-Control'), $path);
         }
     }
 

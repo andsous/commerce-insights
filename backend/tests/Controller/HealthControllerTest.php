@@ -19,5 +19,8 @@ final class HealthControllerTest extends WebTestCase
             ['status' => 'ok'],
             json_decode($client->getResponse()->getContent() ?: '', true, 512, \JSON_THROW_ON_ERROR)
         );
+        self::assertSame('nosniff', $client->getResponse()->headers->get('X-Content-Type-Options'));
+        self::assertSame('DENY', $client->getResponse()->headers->get('X-Frame-Options'));
+        self::assertStringContainsString("default-src 'none'", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
     }
 }

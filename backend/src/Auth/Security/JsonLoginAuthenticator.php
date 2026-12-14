@@ -64,7 +64,8 @@ final class JsonLoginAuthenticator extends AbstractAuthenticator
         $email = User::normalizeEmail(\is_string($payload['email'] ?? null) ? $payload['email'] : '');
         $password = \is_string($payload['password'] ?? null) ? $payload['password'] : '';
 
-        $ipKey = $request->getClientIp() ?? 'unknown';
+        $remoteAddr = $request->server->get('REMOTE_ADDR');
+        $ipKey = \is_string($remoteAddr) && '' !== $remoteAddr ? $remoteAddr : 'unknown';
         $emailKey = '' !== $email ? $email : 'unknown';
 
         if (!$this->ipLimiter->create($ipKey)->consume()->isAccepted()

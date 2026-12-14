@@ -130,7 +130,7 @@ export function LoginPage() {
             </div>
           </div>
 
-          <section className="rounded-app-card border border-app-border bg-app-surface p-6 sm:p-8">
+          <section className="rounded-app-card border border-app-border bg-white p-6 shadow-app-kpi sm:p-8">
             <h2 className="text-xl font-semibold tracking-tight text-app-text">Entrar</h2>
             <p className="mt-1 text-sm text-app-muted">Informe e-mail e senha para continuar.</p>
 
@@ -164,7 +164,7 @@ export function LoginPage() {
                     aria-invalid={fieldErrors.email ? true : undefined}
                     aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
                     onChange={(event) => setEmail(event.target.value)}
-                    className="h-12 w-full rounded-lg border border-app-border bg-app-surface pr-3 pl-10 text-sm text-app-text placeholder:text-app-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-not-allowed disabled:opacity-50"
+                    className="h-12 w-full rounded-lg border border-app-border bg-white pr-3 pl-10 text-sm text-app-text placeholder:text-app-muted transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-not-allowed disabled:opacity-50"
                   />
                 </div>
                 {fieldErrors.email ? (
@@ -190,7 +190,7 @@ export function LoginPage() {
                     aria-invalid={fieldErrors.password ? true : undefined}
                     aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
                     onChange={(event) => setPassword(event.target.value)}
-                    className="h-12 w-full rounded-lg border border-app-border bg-app-surface pr-12 pl-10 text-sm text-app-text placeholder:text-app-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-not-allowed disabled:opacity-50"
+                    className="h-12 w-full rounded-lg border border-app-border bg-white pr-12 pl-10 text-sm text-app-text placeholder:text-app-muted transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-primary disabled:cursor-not-allowed disabled:opacity-50"
                   />
                   <button
                     type="button"

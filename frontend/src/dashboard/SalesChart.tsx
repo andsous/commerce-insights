@@ -27,11 +27,11 @@ export function SalesChart({ from, to, points, loading }: SalesChartProps) {
   const rows = useMemo(() => fillDays(from, to, points ?? []), [from, to, points])
 
   if (loading) {
-    return <Skeleton className="h-[280px] rounded-lg" />
+    return <Skeleton className="h-[280px] rounded-app-card" />
   }
 
   return (
-    <section className="rounded-lg border border-app-border bg-app-surface p-4">
+    <section className="rounded-app-card border border-app-border bg-app-surface p-5">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-sm font-semibold tracking-tight text-app-text">Evolução no período</h2>
         <label className="flex items-center gap-2 text-sm text-app-muted">

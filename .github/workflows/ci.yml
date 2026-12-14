@@ -29,7 +29,7 @@ jobs:
         working-directory: backend
     services:
       postgres:
-        image: postgres:17.7-alpine
+        image: postgres:17.8-alpine
         env:
           POSTGRES_DB: app
           POSTGRES_USER: app
@@ -43,7 +43,7 @@ jobs:
           --health-retries 10
     env:
       APP_ENV: test
-      APP_DEBUG: '1'
+      APP_DEBUG: '1' # test environment only; Compose defaults APP_DEBUG=0
       APP_SECRET: ci-app-secret
       API_KEY: test-purchase-api-key
       WOOCOMMERCE_WEBHOOK_SECRET: ci-webhook-secret
